@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { PRIMARY_NAV_ITEMS } from "./nav-items";
+import { InstallAppButton } from "./pwa/InstallAppButton";
 
 interface MobileNavDrawerProps {
   brandName: string;
@@ -244,7 +245,8 @@ export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
               </li>
             </ul>
 
-            <div className="border-t border-border-subtle bg-canvas/60 p-4">
+            <div className="flex flex-col gap-2.5 border-t border-border-subtle bg-canvas/60 p-4">
+              <InstallAppButton className="w-full" onTrigger={closeDrawer} />
               <Link
                 href="/contato"
                 onClick={closeDrawer}

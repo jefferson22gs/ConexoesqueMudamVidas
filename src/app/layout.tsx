@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
+import { PwaProvider } from "@/components/pwa/PwaProvider";
 import { getSiteUrl } from "@/lib/env";
 import { getPublicSiteSettings } from "@/lib/repositories/content-repository";
 import "./globals.css";
@@ -36,11 +36,55 @@ const manrope = localFont({
   fallback: ["system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
+const APPLE_STARTUP_IMAGES = [
+  {
+    url: "/splash/apple-splash-1290x2796.png",
+    media:
+      "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-1179x2556.png",
+    media:
+      "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-1170x2532.png",
+    media:
+      "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-1125x2436.png",
+    media:
+      "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-750x1334.png",
+    media:
+      "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-1640x2360.png",
+    media:
+      "(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-1668x2388.png",
+    media:
+      "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/apple-splash-2048x2732.png",
+    media:
+      "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+];
+
 export const viewport: Viewport = {
   themeColor: "#F6EBDD",
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,6 +99,15 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: settings.seo_description,
     applicationName: settings.brand_name,
+    formatDetection: {
+      telephone: false,
+    },
+    appleWebApp: {
+      capable: true,
+      title: "Conexões",
+      statusBarStyle: "default",
+      startupImage: APPLE_STARTUP_IMAGES,
+    },
     alternates: {
       canonical: "/",
     },
@@ -72,8 +125,14 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.seo_description,
     },
     icons: {
-      icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [
+        { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      ],
     },
   };
 }
@@ -95,8 +154,7 @@ export default function RootLayout({
         >
           Pular para o conteúdo principal
         </a>
-        {children}
-        <ServiceWorkerRegistration />
+        <PwaProvider>{children}</PwaProvider>
       </body>
     </html>
   );

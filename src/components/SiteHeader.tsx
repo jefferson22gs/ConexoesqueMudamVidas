@@ -14,8 +14,8 @@ export function SiteHeader({ brandName }: SiteHeaderProps) {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-gold/55 bg-surface/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-[1260px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:min-h-[72px] lg:px-8">
+    <header className="safe-header sticky top-0 z-40 border-b border-gold/55 bg-surface/95 backdrop-blur-sm">
+      <div className="safe-x mx-auto flex max-w-[1260px] items-center justify-between gap-4 py-3 lg:min-h-[72px]">
         <BrandMark brandName={brandName} />
 
         <nav

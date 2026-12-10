@@ -1,14 +1,31 @@
 export function getSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return "http://localhost:3000";
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return parsed.origin;
+  if (raw) {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Continua para fallback seguro
     }
-  } catch {
-    // Fallback seguro em desenvolvimento
   }
+
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProd) {
+    try {
+      const withScheme = /^https?:\/\//i.test(vercelProd)
+        ? vercelProd
+        : `https://${vercelProd}`;
+      const parsed = new URL(withScheme);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Fallback seguro em desenvolvimento
+    }
+  }
+
   return "http://localhost:3000";
 }
 

@@ -3,6 +3,7 @@ import { buildWhatsAppUrl, sanitizeHttpsOnlyUrl } from "@/lib/security/urls";
 import type { SiteSettingsRecord } from "@/lib/types/domain";
 import { BrandMark } from "./BrandMark";
 import { PRIMARY_NAV_ITEMS } from "./nav-items";
+import { InstallAppButton } from "./pwa/InstallAppButton";
 
 interface SiteFooterProps {
   settings: SiteSettingsRecord;
@@ -20,10 +21,10 @@ export function SiteFooter({ settings }: SiteFooterProps) {
   ].filter((item): item is { label: string; href: string } => Boolean(item.href));
 
   return (
-    <footer className="border-t border-gold/55 bg-surface text-ink">
+    <footer className="safe-footer border-t border-gold/55 bg-surface text-ink">
       {/* Faixa superior fiel ao mockup aprovado — clara, elegante e direta */}
-      <div className="mx-auto max-w-[1260px] px-4 py-7 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-5 border-b border-border-subtle pb-7 md:flex-row md:flex-nowrap md:items-center">
+      <div className="safe-x mx-auto max-w-[1260px] py-7">
+        <div className="flex flex-col items-start justify-between gap-5 border-b border-border-subtle pb-7 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-5 md:flex-nowrap">
             <BrandMark brandName={settings.brand_name} compact />
             <span
@@ -35,7 +36,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-3 md:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-3">
             {whatsappHref ? (
               <a
                 href={whatsappHref}
@@ -46,6 +47,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                 Conversar no WhatsApp
               </a>
             ) : null}
+            <InstallAppButton />
             <Link href="/contato" className="btn-secondary text-sm">
               Entre em contato
             </Link>

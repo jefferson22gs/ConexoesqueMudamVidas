@@ -202,7 +202,7 @@ export default async function HomePage() {
                     alt={item.alt}
                     fill
                     sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    className="card-hover-zoom object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">

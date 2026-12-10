@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import manifest from "../src/app/manifest.ts";
+import { getSiteUrl } from "../src/lib/env.ts";
 import { presentEventAction } from "../src/lib/events/event-presenter.ts";
 import {
   isPathAllowedInSwCache,
@@ -118,4 +122,92 @@ test("Service Worker da PWA nunca armazena /admin, /api, /auth, prévias, mutaç
     }),
     true
   );
+});
+
+test("public/sw.js v2 preserva exclusões de segurança e só chama skipWaiting via mensagem SKIP_WAITING", () => {
+  const swPath = path.join(process.cwd(), "public", "sw.js");
+  const swSource = fs.readFileSync(swPath, "utf8");
+
+  assert.match(swSource, /const VERSION = "v2"/);
+  assert.ok(swSource.includes('"/admin"'));
+  assert.ok(swSource.includes('"/api"'));
+  assert.ok(swSource.includes('"/auth"'));
+  assert.ok(swSource.includes("SKIP_WAITING"));
+
+  // Garante que o evento install não executa skipWaiting() automaticamente
+  const installMatch = swSource.match(
+    /self\.addEventListener\(\s*["']install["'][\s\S]*?\n\}\);/
+  );
+  assert.ok(installMatch, "Listener de install deve existir em public/sw.js");
+  assert.equal(
+    installMatch[0].includes("skipWaiting"),
+    false,
+    "install não deve chamar skipWaiting() automaticamente"
+  );
+});
+
+test("Manifest PWA completo declara ícones any/maskable, screenshots, shortcuts e todos os arquivos existem em public/", () => {
+  const data = manifest();
+  assert.equal(data.id, "/");
+  assert.equal(data.display, "standalone");
+  assert.ok(data.start_url?.startsWith("/"));
+
+  const icons = data.icons ?? [];
+  assert.ok(
+    icons.some((icon) => icon.sizes === "192x192" && icon.purpose === "any"),
+    "Deve declarar ícone 192x192 purpose any"
+  );
+  assert.ok(
+    icons.some((icon) => icon.sizes === "512x512" && icon.purpose === "any"),
+    "Deve declarar ícone 512x512 purpose any"
+  );
+  assert.ok(
+    icons.some((icon) => icon.purpose === "maskable"),
+    "Deve declarar ao menos um ícone maskable"
+  );
+
+  const screenshots = data.screenshots ?? [];
+  assert.ok(
+    screenshots.some((shot) => shot.form_factor === "wide"),
+    "Deve declarar screenshot wide"
+  );
+  assert.ok(
+    screenshots.some((shot) => shot.form_factor === "narrow"),
+    "Deve declarar screenshot narrow"
+  );
+
+  const shortcuts = data.shortcuts ?? [];
+  assert.ok(shortcuts.length >= 4, "Deve declarar atalhos rápidos do app");
+
+  const publicDir = path.join(process.cwd(), "public");
+  for (const asset of [
+    ...icons,
+    ...screenshots,
+    ...shortcuts.flatMap((s) => s.icons ?? []),
+  ]) {
+    const filePath = path.join(publicDir, asset.src.replace(/^\//, ""));
+    assert.ok(
+      fs.existsSync(filePath),
+      `Arquivo declarado no manifest não encontrado em public/: ${asset.src}`
+    );
+  }
+});
+
+test("getSiteUrl usa VERCEL_PROJECT_PRODUCTION_URL como fallback antes de localhost", () => {
+  const prevSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const prevVercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  try {
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "conexoesque-mudam-vidas.vercel.app";
+    assert.equal(getSiteUrl(), "https://conexoesque-mudam-vidas.vercel.app");
+
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    assert.equal(getSiteUrl(), "http://localhost:3000");
+  } finally {
+    if (prevSiteUrl !== undefined) process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl;
+    else delete process.env.NEXT_PUBLIC_SITE_URL;
+    if (prevVercelProd !== undefined)
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = prevVercelProd;
+    else delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  }
 });

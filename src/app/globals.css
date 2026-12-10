@@ -34,6 +34,8 @@ html {
   color: var(--ink-primary);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
+  scroll-padding-top: calc(4.75rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   overflow-x: clip;
 }
 
@@ -44,6 +46,7 @@ body {
   line-height: 1.65;
   min-height: 100dvh;
   overflow-x: clip;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -53,6 +56,26 @@ h3,
 .font-editorial {
   font-family: var(--font-display);
   color: var(--ink-primary);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+:where(a, button, [role="button"], summary) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 /* Foco visível acessível em todos os controles interativos */
@@ -286,13 +309,87 @@ h3,
 .Drawer-sheet {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: 100svh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline-start: env(safe-area-inset-left, 0px);
   background-color: #FFFBF5;
   color: #1A1816;
   border-inline-end: 1px solid #1A1816;
   overflow-y: auto;
   scroll-snap-align: start;
   scrollbar-width: thin;
+}
+
+/* Contenção de rolagem para modais nativos (guia dialog do Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.ios-install-dialog::backdrop {
+  background: rgba(26, 24, 22, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+/* Safe areas para dispositivos com notch / Dynamic Island / barra de gestos */
+.safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 640px) {
+  .safe-x {
+    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .safe-x {
+    padding-left: max(2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(2rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+.safe-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pwa-status-stack {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* Comportamento dedicado quando aberto como aplicativo instalado (standalone) */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  [data-install-cta] {
+    display: none !important;
+  }
+}
+
+/* Zoom decorativo apenas em dispositivos com ponteiro que suporta hover */
+@media (hover: hover) {
+  .card-hover-zoom {
+    transition: transform 300ms ease;
+  }
+
+  .group:hover .card-hover-zoom {
+    transform: scale(1.02);
+  }
 }
 
 @supports (animation-timeline: scroll()) {
