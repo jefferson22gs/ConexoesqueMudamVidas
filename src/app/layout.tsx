@@ -9,22 +9,12 @@ const cormorant = localFont({
   src: [
     {
       path: "../fonts/CormorantGaramond-Medium.woff2",
-      weight: "500",
+      weight: "500 700",
       style: "normal",
     },
     {
       path: "../fonts/CormorantGaramond-MediumItalic.woff2",
-      weight: "500",
-      style: "italic",
-    },
-    {
-      path: "../fonts/CormorantGaramond-SemiBold.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "../fonts/CormorantGaramond-SemiBoldItalic.woff2",
-      weight: "600",
+      weight: "500 700",
       style: "italic",
     },
   ],
@@ -37,17 +27,7 @@ const manrope = localFont({
   src: [
     {
       path: "../fonts/Manrope-Regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Manrope-Medium.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Manrope-SemiBold.woff2",
-      weight: "600",
+      weight: "400 700",
       style: "normal",
     },
   ],

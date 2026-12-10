@@ -22,20 +22,20 @@ export function SiteFooter({ settings }: SiteFooterProps) {
   return (
     <footer className="border-t border-gold/55 bg-surface text-ink">
       {/* Faixa superior fiel ao mockup aprovado — clara, elegante e direta */}
-      <div className="mx-auto max-w-[1260px] px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 border-b border-border-subtle pb-8 md:flex-row md:items-center">
-          <div className="flex flex-wrap items-center gap-5">
+      <div className="mx-auto max-w-[1260px] px-4 py-7 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-5 border-b border-border-subtle pb-7 md:flex-row md:flex-nowrap md:items-center">
+          <div className="flex flex-wrap items-center gap-5 md:flex-nowrap">
             <BrandMark brandName={settings.brand_name} compact />
             <span
-              className="hidden h-9 w-[1.5px] bg-gold md:inline-block"
+              className="hidden h-9 w-[1.5px] shrink-0 bg-gold md:inline-block"
               aria-hidden="true"
             />
-            <p className="text-base font-medium text-ink">
+            <p className="text-base font-medium text-ink md:whitespace-nowrap">
               Vamos criar novas conexões?
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 md:flex-nowrap">
             {whatsappHref ? (
               <a
                 href={whatsappHref}

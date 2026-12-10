@@ -86,16 +86,17 @@ h3,
     padding: 0.72rem 1.45rem;
     border-radius: 10px;
     background-color: #1A1816;
-    color: #FFFBF5;
+    color: #D6A441;
     font-weight: 500;
     font-size: 0.95rem;
     line-height: 1.2;
     border: 1px solid #1A1816;
-    transition: background-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+    transition: background-color 200ms ease, color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
   }
 
   .btn-primary:hover:not(:disabled) {
     background-color: #2D241F;
+    color: #E8C46E;
     box-shadow: 0 10px 24px -14px rgba(26, 24, 22, 0.45);
   }
 
