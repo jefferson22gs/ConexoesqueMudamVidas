@@ -95,14 +95,14 @@ export default async function HomePage() {
     <>
       <JsonLd data={personJsonLd} />
 
-      {/* 1. ABERTURA ASSIMÉTRICA — fiel ao mockup aprovado; texto + CTAs antes da imagem no mobile */}
-      <section className="relative overflow-hidden bg-canvas lg:flex lg:min-h-[540px] lg:items-center">
+      {/* 1. ABERTURA ASSIMÉTRICA — fiel ao mockup aprovado; texto + CTAs antes da imagem abaixo de xl (1280px) */}
+      <section className="relative overflow-hidden bg-canvas xl:flex xl:min-h-[540px] xl:items-center">
         {/* Linha dourada fina única cruzando suavemente da área de texto para a curva da imagem */}
         <svg
           viewBox="0 0 1280 540"
           fill="none"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden h-full w-full opacity-75 lg:block"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full opacity-75 xl:block"
           preserveAspectRatio="none"
         >
           <path
@@ -112,17 +112,17 @@ export default async function HomePage() {
           />
         </svg>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1260px] px-4 py-12 sm:px-6 md:py-16 lg:px-8 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-7 lg:pr-8">
+        <div className="safe-x relative z-10 mx-auto w-full max-w-[1260px] py-10 sm:py-12 md:py-14 xl:py-20">
+          <div className="grid grid-cols-1 xl:grid-cols-12">
+            <div className="xl:col-span-7 xl:pr-8">
               <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
                 {hero?.eyebrow ?? settings.brand_signature}
               </p>
               <div className="mt-2.5 h-[2px] w-14 bg-gold" aria-hidden="true" />
 
-              <h1 className="mt-6 font-editorial text-[2.7rem] leading-[1.02] font-semibold tracking-[-0.015em] text-ink sm:text-[3.5rem] lg:text-[4.1rem] xl:text-[4.35rem]">
+              <h1 className="mt-6 font-editorial text-[clamp(2.2rem,1.4rem+4.6vw,4.35rem)] leading-[1.02] font-semibold tracking-[-0.015em] text-ink">
                 {heroTitleLines.map((line, index) => (
-                  <span key={index} className="block lg:whitespace-nowrap">
+                  <span key={index} className="block xl:whitespace-nowrap">
                     {line}
                   </span>
                 ))}
@@ -151,36 +151,38 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* Imagem única responsiva: abaixo do texto no mobile; meia-tela à direita em arco elíptico no lg+ */}
-        <div className="relative mx-4 mb-10 aspect-[4/3] sm:mx-6 lg:absolute lg:inset-y-0 lg:right-0 lg:mx-0 lg:mb-0 lg:aspect-auto lg:w-1/2">
-          <div
-            aria-hidden="true"
-            className="hero-arch-ring pointer-events-none absolute -inset-1.5 border-t-[1.5px] border-l-[1.5px] border-gold/85 lg:inset-y-0 lg:right-0 lg:-left-3"
-          />
-          <div className="hero-arch-mask relative h-full w-full overflow-hidden bg-sand">
-            {hero?.image_url ? (
-              <Image
-                src={hero.image_url}
-                alt={
-                  hero.image_alt ??
-                  "Caderno aberto sobre linho bege com caneta dourada sob luz natural"
-                }
-                fill
-                preload
-                fetchPriority="high"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col justify-end bg-surface p-8">
-                <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
-                  {settings.brand_signature}
-                </p>
-                <p className="mt-2 font-editorial text-3xl text-ink">
-                  {settings.brand_name}
-                </p>
-              </div>
-            )}
+        {/* Imagem única responsiva: abaixo do texto em mobile/tablet (até 1279px); meia-tela em arco elíptico no xl+ */}
+        <div className="safe-x mx-auto mb-10 w-full max-w-[1260px] xl:contents">
+          <div className="relative w-full aspect-[4/3] md:aspect-[16/9] md:max-h-[460px] xl:absolute xl:inset-y-0 xl:right-0 xl:aspect-auto xl:max-h-none xl:w-1/2">
+            <div
+              aria-hidden="true"
+              className="hero-arch-ring pointer-events-none absolute -inset-1.5 border-t-[1.5px] border-l-[1.5px] border-gold/85 xl:inset-y-0 xl:right-0 xl:-left-3"
+            />
+            <div className="hero-arch-mask relative h-full w-full overflow-hidden bg-sand">
+              {hero?.image_url ? (
+                <Image
+                  src={hero.image_url}
+                  alt={
+                    hero.image_alt ??
+                    "Caderno aberto sobre linho bege com caneta dourada sob luz natural"
+                  }
+                  fill
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width: 1279px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col justify-end bg-surface p-8">
+                  <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
+                    {settings.brand_signature}
+                  </p>
+                  <p className="mt-2 font-editorial text-3xl text-ink">
+                    {settings.brand_name}
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>

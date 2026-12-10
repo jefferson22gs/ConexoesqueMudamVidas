@@ -221,7 +221,7 @@ li {
     0 24px 40px -18px rgba(45, 36, 31, 0.45);
 }
 
-/* Curva elíptica do hero fiel ao mockup (card arredondado no mobile, meia-tela em arco no lg+) */
+/* Curva elíptica do hero fiel ao mockup (card arredondado no mobile/tablet, meia-tela em arco no xl+) */
 .hero-arch-mask {
   border-radius: 120px 16px 16px 16px;
 }
@@ -230,7 +230,7 @@ li {
   border-radius: 124px 18px 18px 18px;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .hero-arch-mask {
     border-radius: 46% 0 0 0 / 100% 0 0 0;
   }

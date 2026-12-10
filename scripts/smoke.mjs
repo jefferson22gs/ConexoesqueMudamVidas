@@ -1,8 +1,11 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
 const BASE_URL = process.env.SMOKE_BASE_URL || "http://localhost:3000";
+const RUN_PWA_CHECKS = process.env.SMOKE_PWA === "1";
+
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -28,12 +31,321 @@ const PUBLIC_ROUTES = [
 ];
 
 const VIEWPORTS = [
+  { name: "mobile-320", width: 320, height: 640 },
   { name: "mobile-360", width: 360, height: 800 },
   { name: "mobile-390", width: 390, height: 844 },
+  { name: "mobile-landscape-844", width: 844, height: 390 },
   { name: "tablet-768", width: 768, height: 1024 },
-  { name: "desktop-1280", width: 1280, height: 860 },
+  { name: "tablet-1024", width: 1024, height: 768 },
+  { name: "desktop-1280", width: 1280, height: 800 },
   { name: "desktop-1440", width: 1440, height: 900 },
+  { name: "desktop-1920", width: 1920, height: 1080 },
 ];
+
+const HOME_SCREENSHOT_VIEWPORTS = new Map([
+  ["mobile-320", "home-mobile-320.png"],
+  ["mobile-390", "home-mobile-390.png"],
+  ["mobile-landscape-844", "home-mobile-landscape-844.png"],
+  ["tablet-1024", "home-tablet-1024.png"],
+  ["desktop-1280", "home-desktop-1280.png"],
+  ["desktop-1440", "home-desktop-1440.png"],
+  ["desktop-1920", "home-desktop-1920.png"],
+]);
+
+async function decodeAllImagesWithScroll(page) {
+  await page.evaluate(async () => {
+    const step = Math.max(320, Math.floor(window.innerHeight * 0.75));
+    for (let y = 0; y <= document.body.scrollHeight; y += step) {
+      window.scrollTo({ top: y, behavior: "instant" });
+      await new Promise((r) => setTimeout(r, 70));
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+    await document.fonts.ready;
+    const imgs = Array.from(document.querySelectorAll("img"));
+    await Promise.all(
+      imgs.map(
+        (img) =>
+          new Promise((resolve) => {
+            const done = () => resolve();
+            const timer = setTimeout(done, 4000);
+            if (img.complete) {
+              img
+                .decode()
+                .catch(() => {})
+                .finally(() => {
+                  clearTimeout(timer);
+                  done();
+                });
+            } else {
+              img.addEventListener(
+                "load",
+                () => {
+                  clearTimeout(timer);
+                  done();
+                },
+                { once: true }
+              );
+              img.addEventListener(
+                "error",
+                () => {
+                  clearTimeout(timer);
+                  done();
+                },
+                { once: true }
+              );
+            }
+          })
+      )
+    );
+  });
+  await page.waitForTimeout(150);
+}
+
+async function assertResponsiveFit(page, route, vp) {
+  const report = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const scrollWidth = document.documentElement.scrollWidth;
+    const overflowingControls = [];
+
+    const controls = document.querySelectorAll(
+      "a, button, input, select, textarea"
+    );
+    for (const el of controls) {
+      if (el.tagName === "INPUT" && el.getAttribute("type") === "hidden") continue;
+      if (el.closest("dialog:not([open]), .visually-hidden, [aria-hidden='true']")) continue;
+      const style = window.getComputedStyle(el);
+      if (
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        parseFloat(style.opacity) === 0
+      ) {
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+
+      if (rect.width > vw + 1 || rect.right > vw + 1 || rect.left < -1) {
+        overflowingControls.push({
+          tag: el.tagName.toLowerCase(),
+          text: (el.textContent || el.getAttribute("aria-label") || "")
+            .trim()
+            .slice(0, 40),
+          width: Math.round(rect.width),
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+          vw,
+        });
+      }
+    }
+
+    return {
+      overflow: scrollWidth > vw + 1,
+      scrollWidth,
+      vw,
+      overflowingControls,
+    };
+  });
+
+  if (report.overflow) {
+    throw new Error(
+      `Rolagem horizontal detectada em ${route} (${vp.name}: ${vp.width}x${vp.height} — scrollWidth=${report.scrollWidth}, innerWidth=${report.vw}).`
+    );
+  }
+  if (report.overflowingControls.length > 0) {
+    throw new Error(
+      `Controle interativo ultrapassa a largura da viewport em ${route} (${vp.name}): ${JSON.stringify(
+        report.overflowingControls[0]
+      )}`
+    );
+  }
+}
+
+async function runPwaProductionChecks(executablePath) {
+  // 1. Manifest completo + verificação HTTP 200 para todos os ícones e screenshots
+  const manifestRes = await fetch(`${BASE_URL}/manifest.webmanifest`);
+  if (!manifestRes.ok) {
+    throw new Error(`Manifest falhou com HTTP ${manifestRes.status}`);
+  }
+  const manifest = await manifestRes.json();
+
+  if (
+    !manifest.id ||
+    !manifest.name ||
+    !manifest.short_name ||
+    !manifest.start_url ||
+    manifest.display !== "standalone"
+  ) {
+    throw new Error(`Campos obrigatórios ausentes no manifest: ${JSON.stringify(manifest)}`);
+  }
+
+  const icons = manifest.icons || [];
+  if (
+    !icons.some((i) => i.sizes === "192x192" && i.purpose === "any") ||
+    !icons.some((i) => i.sizes === "512x512" && i.purpose === "any") ||
+    !icons.some((i) => i.purpose === "maskable")
+  ) {
+    throw new Error("Manifest não declara ícones 192/512 any + maskable.");
+  }
+
+  const screenshots = manifest.screenshots || [];
+  if (
+    !screenshots.some((s) => s.form_factor === "wide") ||
+    !screenshots.some((s) => s.form_factor === "narrow")
+  ) {
+    throw new Error("Manifest não declara screenshots wide e narrow.");
+  }
+
+  const assetUrls = new Set([
+    ...icons.map((i) => i.src),
+    ...screenshots.map((s) => s.src),
+    ...(manifest.shortcuts || []).flatMap((sc) => (sc.icons || []).map((i) => i.src)),
+  ]);
+  for (const assetSrc of assetUrls) {
+    const res = await fetch(`${BASE_URL}${assetSrc}`);
+    if (!res.ok) {
+      throw new Error(`Ativo do manifest retornou HTTP ${res.status}: ${assetSrc}`);
+    }
+  }
+
+  // 2. Contexto persistente temporário (não-incógnito) para validar SW, instalabilidade CDP, offline real e isolamento de /admin
+  const userDataDir = fs.mkdtempSync(
+    path.join(os.tmpdir(), "conexoes-pwa-smoke-")
+  );
+  const pwaContext = await chromium.launchPersistentContext(userDataDir, {
+    executablePath,
+    headless: true,
+    viewport: { width: 1280, height: 800 },
+    serviceWorkers: "allow",
+  });
+
+  try {
+    const page = pwaContext.pages()[0] || (await pwaContext.newPage());
+
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+
+    // Aguarda SW ficar pronto e ativo
+    const swReady = await page.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Timeout aguardando navigator.serviceWorker.ready")), 10000)
+        ),
+      ]);
+      return Boolean(reg && reg.active);
+    });
+    if (!swReady) {
+      throw new Error("Service Worker não ficou ativo em produção.");
+    }
+
+    // Recarrega para garantir controle da página pelo SW
+    await page.reload({ waitUntil: "networkidle" });
+    const hasController = await page.evaluate(() =>
+      Boolean(navigator.serviceWorker.controller)
+    );
+    if (!hasController) {
+      throw new Error("navigator.serviceWorker.controller ausente após recarga.");
+    }
+
+    // Verifica instalabilidade via Chrome DevTools Protocol (zero erros em perfil normal)
+    const cdp = await pwaContext.newCDPSession(page);
+    const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+    if (Array.isArray(installabilityErrors) && installabilityErrors.length > 0) {
+      throw new Error(
+        `Erros de instalabilidade PWA detectados pelo Chromium: ${JSON.stringify(
+          installabilityErrors
+        )}`
+      );
+    }
+
+    // Visita /livros (pública -> deve ir ao cache) e /admin/login (privada -> jamais pode ir ao cache)
+    await page.goto(`${BASE_URL}/livros`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    await page.goto(`${BASE_URL}/admin/login`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+
+    // Retorna para /livros online antes de simular queda real de rede
+    await page.goto(`${BASE_URL}/livros`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(250);
+
+    // Teste offline real
+    await pwaContext.setOffline(true);
+
+    // 2a. Recarregar /livros deve responder a partir do cache do SW
+    const cachedResp = await page.reload({ waitUntil: "domcontentloaded" });
+    if (!cachedResp || cachedResp.status() !== 200) {
+      throw new Error(
+        `Recarga offline de /livros falhou (status=${cachedResp?.status()}).`
+      );
+    }
+    const cachedBody = (await page.textContent("body")) || "";
+    if (
+      !cachedBody.includes("Da Dor a Sua Maior Força") ||
+      cachedBody.includes("Você está sem conexão no momento")
+    ) {
+      throw new Error(
+        `Recarga offline de /livros não exibiu o conteúdo esperado do catálogo. Trecho recebido: ${cachedBody
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 200)}`
+      );
+    }
+
+    // 2b. Navegar para rota não visitada (/coautoria) offline deve entregar o fallback honesto /offline
+    await page.goto(`${BASE_URL}/coautoria`, { waitUntil: "domcontentloaded" });
+    const offlineBody = await page.textContent("body");
+    if (
+      !offlineBody?.includes("Você está sem conexão no momento") &&
+      !offlineBody?.includes("Modo offline")
+    ) {
+      throw new Error(
+        "Navegação offline para rota não visitada não entregou a página /offline."
+      );
+    }
+
+    // Restaura conectividade
+    await pwaContext.setOffline(false);
+
+    // 3. Garante que /admin, /api e /auth nunca foram armazenados em nenhum cache
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const forbiddenCached = await page.evaluate(async () => {
+      const found = [];
+      const names = await caches.keys();
+      for (const name of names) {
+        const cache = await caches.open(name);
+        const requests = await cache.keys();
+        for (const req of requests) {
+          const u = new URL(req.url);
+          const p = u.pathname.toLowerCase();
+          if (
+            p === "/admin" ||
+            p.startsWith("/admin/") ||
+            p === "/api" ||
+            p.startsWith("/api/") ||
+            p === "/auth" ||
+            p.startsWith("/auth/")
+          ) {
+            found.push(`${name}: ${u.pathname}`);
+          }
+        }
+      }
+      return found;
+    });
+
+    if (forbiddenCached.length > 0) {
+      throw new Error(
+        `Rotas proibidas encontradas no cache do SW: ${forbiddenCached.join(", ")}`
+      );
+    }
+
+    console.log(
+      "Checagens PWA em produção aprovadas: manifest, 100% ativos HTTP 200, SW ativo/controlador, 0 erros de instalabilidade CDP, cache offline de /livros, fallback /offline em rota não visitada e 0 entradas /admin no cache."
+    );
+  } finally {
+    await pwaContext.close();
+    fs.rmSync(userDataDir, { recursive: true, force: true });
+  }
+}
 
 async function run() {
   const executablePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
@@ -45,23 +357,35 @@ async function run() {
   fs.mkdirSync(screenshotsDir, { recursive: true });
 
   // 1. Verifica endpoints técnicos (SEO, PWA e bloqueio de rascunho)
-  for (const techRoute of ["/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/sw.js"]) {
+  for (const techRoute of [
+    "/manifest.webmanifest",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/sw.js",
+  ]) {
     const res = await fetch(`${BASE_URL}${techRoute}`);
     if (!res.ok) {
       throw new Error(`Endpoint ${techRoute} falhou com HTTP ${res.status}`);
     }
     const body = await res.text();
     if (techRoute === "/sitemap.xml") {
-      if (body.includes("/admin") || body.includes("novo-projeto-coautoria-simone")) {
+      if (
+        body.includes("/admin") ||
+        body.includes("novo-projeto-coautoria-simone")
+      ) {
         throw new Error("Sitemap vazou rota /admin ou rascunho privado!");
       }
     }
   }
 
   // Rascunho administrativo jamais deve responder 200 publicamente
-  const draftRes = await fetch(`${BASE_URL}/livros/novo-projeto-coautoria-simone`);
+  const draftRes = await fetch(
+    `${BASE_URL}/livros/novo-projeto-coautoria-simone`
+  );
   if (draftRes.status !== 404) {
-    throw new Error(`Rascunho retornou HTTP ${draftRes.status}, esperado 404.`);
+    throw new Error(
+      `Rascunho retornou HTTP ${draftRes.status}, esperado 404.`
+    );
   }
 
   // API sem Supabase configurado deve responder 503 honesto (nunca sucesso fictício)
@@ -80,7 +404,9 @@ async function run() {
     }),
   });
   if (inquiryRes.status !== 503 && inquiryRes.status !== 201) {
-    throw new Error(`POST /api/inquiries retornou status inesperado: ${inquiryRes.status}`);
+    throw new Error(
+      `POST /api/inquiries retornou status inesperado: ${inquiryRes.status}`
+    );
   }
 
   const browser = await chromium.launch({ executablePath, headless: true });
@@ -91,54 +417,41 @@ async function run() {
     const page = await context.newPage();
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-    // 2. Verifica todas as rotas em desktop 1440px
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // 2. Verifica TODAS as rotas públicas em TODAS as 9 viewports (sem rolagem horizontal nem controles cortados)
     for (const route of PUBLIC_ROUTES) {
-      const resp = await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const resp = await page.goto(`${BASE_URL}${route}`, {
+        waitUntil: "networkidle",
+      });
       if (!resp || resp.status() >= 400) {
         throw new Error(`Rota ${route} falhou com HTTP ${resp?.status()}`);
       }
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth + 1
-      );
-      if (overflow) {
-        throw new Error(`Rolagem horizontal detectada em ${route} (1440px).`);
-      }
 
-      if (route === "/") {
-        await page.evaluate(async () => {
-          const imgs = Array.from(document.querySelectorAll("img"));
-          await Promise.all(
-            imgs.map((img) =>
-              img.complete
-                ? img.decode().catch(() => {})
-                : new Promise((res) => {
-                    img.addEventListener("load", res, { once: true });
-                    img.addEventListener("error", res, { once: true });
-                  })
-            )
-          );
-        });
-        await page.screenshot({
-          path: path.join(screenshotsDir, "home-desktop-1440.png"),
-          fullPage: true,
-        });
-      } else if (route === "/livros/da-dor-a-sua-maior-forca") {
-        const amazonHref = await page.getAttribute('a:has-text("Ver na Amazon")', "href");
+      if (route === "/livros/da-dor-a-sua-maior-forca") {
+        const amazonHref = await page.getAttribute(
+          'a:has-text("Ver na Amazon")',
+          "href"
+        );
         if (!amazonHref?.includes("amazon.com.br/dp/B0FK2YPK3Y")) {
           throw new Error(`Link da Amazon inválido: ${amazonHref}`);
         }
+        await decodeAllImagesWithScroll(page);
         await page.screenshot({
           path: path.join(screenshotsDir, "livro-dador-desktop-1440.png"),
           fullPage: true,
         });
       } else if (route === "/livros/ela-infinito-movimento-volume-2") {
-        const literareHref = await page.getAttribute('a:has-text("Ver na editora")', "href");
+        const literareHref = await page.getAttribute(
+          'a:has-text("Ver na editora")',
+          "href"
+        );
         if (
           !literareHref?.includes("loja.literarebooks.com.br") ||
           !literareHref?.includes("parceiro=11972")
         ) {
-          throw new Error(`Link da Literare perdeu parceiro=11972: ${literareHref}`);
+          throw new Error(
+            `Link da Literare perdeu parceiro=11972: ${literareHref}`
+          );
         }
       } else if (route === "/admin/login") {
         await page.screenshot({
@@ -146,53 +459,44 @@ async function run() {
           fullPage: true,
         });
       }
+
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve))
+            )
+        );
+        await assertResponsiveFit(page, route, vp);
+      }
     }
 
-    // 3. Revisa responsividade da Home nas 5 larguras obrigatórias (360, 390, 768, 1280, 1440)
+    // 3. Capturas completas da Home nas faixas-chave e teste do drawer mobile em 390px
     for (const vp of VIEWPORTS) {
+      const screenshotFile = HOME_SCREENSHOT_VIEWPORTS.get(vp.name);
+      if (!screenshotFile) continue;
+
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth + 1
-      );
-      if (overflow) {
-        throw new Error(`Rolagem horizontal na Home em ${vp.name} (${vp.width}px).`);
-      }
+      await assertResponsiveFit(page, "/", vp);
+      await decodeAllImagesWithScroll(page);
+      await page.screenshot({
+        path: path.join(screenshotsDir, screenshotFile),
+        fullPage: true,
+      });
 
       if (vp.width === 390) {
-        // Percorre a página para acionar o lazy loading e retorna instantaneamente ao topo antes da captura
-        await page.evaluate(async () => {
-          const step = 420;
-          for (let y = 0; y <= document.body.scrollHeight; y += step) {
-            window.scrollTo({ top: y, behavior: "instant" });
-            await new Promise((r) => setTimeout(r, 90));
-          }
-          window.scrollTo({ top: 0, behavior: "instant" });
-          const imgs = Array.from(document.querySelectorAll("img"));
-          await Promise.all(
-            imgs.map((img) =>
-              img.complete
-                ? img.decode().catch(() => {})
-                : new Promise((res) => {
-                    img.addEventListener("load", res, { once: true });
-                    img.addEventListener("error", res, { once: true });
-                  })
-            )
-          );
-        });
-        await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(250);
-
-        await page.screenshot({
-          path: path.join(screenshotsDir, "home-mobile-390.png"),
-          fullPage: true,
-        });
-
-        // Testa abertura e fechamento por teclado (Escape) do drawer mobile e presença das abas pedidas
         await page.click('button[aria-label="Abrir menu de navegação"]');
-        await page.waitForSelector('dialog[open]');
-        const drawerText = await page.textContent('dialog[open]');
-        for (const tab of ["Mentorias", "Palestras", "Eventos", "Parcerias", "Consultas"]) {
+        await page.waitForSelector("dialog[open]");
+        const drawerText = await page.textContent("dialog[open]");
+        for (const tab of [
+          "Mentorias",
+          "Palestras",
+          "Eventos",
+          "Parcerias",
+          "Consultas",
+        ]) {
           if (!drawerText?.includes(tab)) {
             throw new Error(`Aba "${tab}" ausente no menu mobile!`);
           }
@@ -207,10 +511,18 @@ async function run() {
     await page.goto(`${BASE_URL}/livros/da-dor-a-sua-maior-forca`, {
       waitUntil: "networkidle",
     });
+    await decodeAllImagesWithScroll(page);
     await page.screenshot({
       path: path.join(screenshotsDir, "livro-dador-mobile-390.png"),
       fullPage: true,
     });
+
+    await context.close();
+
+    // 4. Checagens completas de PWA em modo de produção (ativadas com SMOKE_PWA=1)
+    if (RUN_PWA_CHECKS) {
+      await runPwaProductionChecks(executablePath);
+    }
   } finally {
     await browser.close();
   }
@@ -219,7 +531,9 @@ async function run() {
     throw new Error(`Erros de página detectados:\n${consoleErrors.join("\n")}`);
   }
 
-  console.log("Smoke test concluído com sucesso! Todas as rotas, viewports, links e capturas validados.");
+  console.log(
+    "Smoke test concluído com sucesso! Todas as rotas, 9 viewports, links e capturas validados."
+  );
 }
 
 run().catch((err) => {
