@@ -106,6 +106,19 @@ async function run() {
       }
 
       if (route === "/") {
+        await page.evaluate(async () => {
+          const imgs = Array.from(document.querySelectorAll("img"));
+          await Promise.all(
+            imgs.map((img) =>
+              img.complete
+                ? img.decode().catch(() => {})
+                : new Promise((res) => {
+                    img.addEventListener("load", res, { once: true });
+                    img.addEventListener("error", res, { once: true });
+                  })
+            )
+          );
+        });
         await page.screenshot({
           path: path.join(screenshotsDir, "home-desktop-1440.png"),
           fullPage: true,
@@ -147,17 +160,28 @@ async function run() {
       }
 
       if (vp.width === 390) {
-        // Percorre a página para acionar o lazy loading antes da captura fullPage estática
+        // Percorre a página para acionar o lazy loading e retorna instantaneamente ao topo antes da captura
         await page.evaluate(async () => {
           const step = 420;
           for (let y = 0; y <= document.body.scrollHeight; y += step) {
-            window.scrollTo(0, y);
+            window.scrollTo({ top: y, behavior: "instant" });
             await new Promise((r) => setTimeout(r, 90));
           }
-          window.scrollTo(0, 0);
+          window.scrollTo({ top: 0, behavior: "instant" });
+          const imgs = Array.from(document.querySelectorAll("img"));
+          await Promise.all(
+            imgs.map((img) =>
+              img.complete
+                ? img.decode().catch(() => {})
+                : new Promise((res) => {
+                    img.addEventListener("load", res, { once: true });
+                    img.addEventListener("error", res, { once: true });
+                  })
+            )
+          );
         });
         await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(300);
+        await page.waitForTimeout(250);
 
         await page.screenshot({
           path: path.join(screenshotsDir, "home-mobile-390.png"),

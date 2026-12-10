@@ -20,10 +20,10 @@ export function EditorialSectionHeader({
       <div className="max-w-[65ch]">
         {eyebrow ? (
           <div className="mb-3">
-            <p className="text-xs font-semibold tracking-[0.18em] text-gold-deep uppercase">
+            <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
               {eyebrow}
             </p>
-            <div className="mt-2 h-[2px] w-12 bg-gold" aria-hidden="true" />
+            <div className="mt-2.5 h-[2px] w-12 bg-gold" aria-hidden="true" />
           </div>
         ) : null}
         <Heading className="font-editorial text-3xl leading-[1.12] font-semibold tracking-[-0.01em] text-ink sm:text-4xl lg:text-[2.75rem]">

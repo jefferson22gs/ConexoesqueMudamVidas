@@ -25,7 +25,7 @@ export function BookCoverFrame({
 }: BookCoverFrameProps) {
   const wrapperClass =
     variant === "stage"
-      ? "book-stage mx-auto w-full max-w-[238px]"
+      ? "book-stage mx-auto w-full max-w-[238px] lg:max-w-[260px]"
       : "mx-auto w-full max-w-[300px] rounded-[10px] border border-ink/20 bg-surface p-2 shadow-sm";
 
   if (book.cover_image_url) {

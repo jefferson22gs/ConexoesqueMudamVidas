@@ -194,8 +194,27 @@ h3,
   display: inline-block;
   border-radius: 4px 10px 10px 4px;
   box-shadow:
-    -6px 10px 24px -10px rgba(45, 36, 31, 0.34),
-    0 18px 34px -18px rgba(128, 87, 19, 0.3);
+    -6px 12px 24px -10px rgba(45, 36, 31, 0.36),
+    0 24px 40px -18px rgba(45, 36, 31, 0.45);
+}
+
+/* Curva elíptica do hero fiel ao mockup (card arredondado no mobile, meia-tela em arco no lg+) */
+.hero-arch-mask {
+  border-radius: 120px 16px 16px 16px;
+}
+
+.hero-arch-ring {
+  border-radius: 124px 18px 18px 18px;
+}
+
+@media (min-width: 1024px) {
+  .hero-arch-mask {
+    border-radius: 46% 0 0 0 / 100% 0 0 0;
+  }
+
+  .hero-arch-ring {
+    border-radius: 46% 0 0 0 / 100% 0 0 0;
+  }
 }
 
 .book-stage::before {

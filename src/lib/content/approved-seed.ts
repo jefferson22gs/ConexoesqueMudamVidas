@@ -145,8 +145,7 @@ export const APPROVED_CONTENT_SECTIONS: ContentSectionRecord[] = [
     section_key: "hero",
     eyebrow: "Com Simone Rodrigues",
     title: "Histórias compartilhadas. Novas possibilidades.",
-    subtitle:
-      "Conheça os livros de Simone Rodrigues, as mentorias ligadas a cada obra e os projetos de palestras, encontros, parcerias, consultas e coautoria.",
+    subtitle: "Livros, mentorias e encontros para conectar histórias e pessoas.",
     body: "",
     cta_primary_label: "Conheça os projetos",
     cta_primary_href: "/projetos",

@@ -29,6 +29,32 @@ export default async function HomePage() {
     (ev) => presentEventAction(ev).hasConfirmedSchedule
   );
 
+  const heroTitle = hero?.title ?? "Histórias compartilhadas. Novas possibilidades.";
+  const heroTitleLines = (() => {
+    const sentences = heroTitle
+      .split(/\.\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s, idx, arr) =>
+        idx < arr.length - 1 || heroTitle.trim().endsWith(".")
+          ? s.endsWith(".")
+            ? s
+            : `${s}.`
+          : s
+      );
+    if (sentences.length === 2) {
+      const firstSpace = sentences[0].indexOf(" ");
+      if (firstSpace > 0) {
+        return [
+          sentences[0].slice(0, firstSpace),
+          sentences[0].slice(firstSpace + 1),
+          sentences[1],
+        ];
+      }
+    }
+    return sentences.length > 0 ? sentences : [heroTitle];
+  })();
+
   const personJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -70,98 +96,97 @@ export default async function HomePage() {
       <JsonLd data={personJsonLd} />
 
       {/* 1. ABERTURA ASSIMÉTRICA — fiel ao mockup aprovado; texto + CTAs antes da imagem no mobile */}
-      <section className="relative overflow-hidden bg-canvas">
-        {/* Arcos dourados lineares sugerindo conexão e continuidade */}
+      <section className="relative overflow-hidden bg-canvas lg:flex lg:min-h-[540px] lg:items-center">
+        {/* Linha dourada fina única cruzando suavemente da área de texto para a curva da imagem */}
         <svg
           viewBox="0 0 1280 540"
           fill="none"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-70"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full opacity-75 lg:block"
           preserveAspectRatio="none"
         >
           <path
-            d="M420 535 C470 320, 620 120, 880 -20"
+            d="M465 540 C515 325, 650 130, 885 -10"
             stroke="#D6A441"
-            strokeWidth="1.2"
-          />
-          <path
-            d="M495 535 C560 355, 695 165, 965 -10"
-            stroke="#D6A441"
-            strokeWidth="0.9"
-            strokeOpacity="0.65"
+            strokeWidth="1.25"
           />
         </svg>
 
-        <div className="relative mx-auto grid max-w-[1260px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
-          <div className="lg:col-span-6">
-            <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
-              {hero?.eyebrow ?? settings.brand_signature}
-            </p>
-            <div className="mt-2.5 h-[2px] w-14 bg-gold" aria-hidden="true" />
+        <div className="relative z-10 mx-auto w-full max-w-[1260px] px-4 py-12 sm:px-6 md:py-16 lg:px-8 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-7 lg:pr-8">
+              <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
+                {hero?.eyebrow ?? settings.brand_signature}
+              </p>
+              <div className="mt-2.5 h-[2px] w-14 bg-gold" aria-hidden="true" />
 
-            <h1 className="mt-6 font-editorial text-[2.75rem] leading-[1.03] font-semibold tracking-[-0.015em] text-ink sm:text-[3.5rem] lg:text-[4.15rem]">
-              {hero?.title ?? "Histórias compartilhadas. Novas possibilidades."}
-            </h1>
+              <h1 className="mt-6 font-editorial text-[2.7rem] leading-[1.02] font-semibold tracking-[-0.015em] text-ink sm:text-[3.5rem] lg:text-[4.1rem] xl:text-[4.35rem]">
+                {heroTitleLines.map((line, index) => (
+                  <span key={index} className="block lg:whitespace-nowrap">
+                    {line}
+                  </span>
+                ))}
+              </h1>
 
-            <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-ink-soft sm:text-[1.08rem]">
-              {hero?.subtitle ??
-                "Conheça os livros de Simone Rodrigues, as mentorias ligadas a cada obra e os projetos de palestras, encontros e coautoria."}
-            </p>
+              <p className="mt-5 max-w-[34ch] text-base leading-relaxed text-ink-soft sm:text-[1.08rem]">
+                {hero?.subtitle ??
+                  "Livros, mentorias e encontros para conectar histórias e pessoas."}
+              </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href={hero?.cta_primary_href ?? "/projetos"}
-                className="btn-primary"
-              >
-                {hero?.cta_primary_label ?? "Conheça os projetos"}
-              </Link>
-              <Link
-                href={hero?.cta_secondary_href ?? "/contato"}
-                className="btn-secondary"
-              >
-                {hero?.cta_secondary_label ?? "Entre em contato"}
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="relative mx-auto max-w-[580px]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-2 rounded-tl-[160px] rounded-tr-[24px] rounded-br-[24px] rounded-bl-[24px] border border-gold/65"
-              />
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-tl-[152px] rounded-tr-[18px] rounded-br-[18px] rounded-bl-[18px] border border-ink/20 bg-sand shadow-[0_20px_48px_-26px_rgba(45,36,31,0.35)]">
-                {hero?.image_url ? (
-                  <Image
-                    src={hero.image_url}
-                    alt={
-                      hero.image_alt ??
-                      "Caderno aberto sobre linho bege com caneta dourada sob luz natural"
-                    }
-                    fill
-                    preload
-                    fetchPriority="high"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col justify-end bg-surface p-8">
-                    <p className="text-xs font-semibold tracking-[0.18em] text-gold-deep uppercase">
-                      {settings.brand_signature}
-                    </p>
-                    <p className="mt-2 font-editorial text-3xl text-ink">
-                      {settings.brand_name}
-                    </p>
-                  </div>
-                )}
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link
+                  href={hero?.cta_primary_href ?? "/projetos"}
+                  className="btn-primary"
+                >
+                  {hero?.cta_primary_label ?? "Conheça os projetos"}
+                </Link>
+                <Link
+                  href={hero?.cta_secondary_href ?? "/contato"}
+                  className="btn-secondary"
+                >
+                  {hero?.cta_secondary_label ?? "Entre em contato"}
+                </Link>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Imagem única responsiva: abaixo do texto no mobile; meia-tela à direita em arco elíptico no lg+ */}
+        <div className="relative mx-4 mb-10 aspect-[4/3] sm:mx-6 lg:absolute lg:inset-y-0 lg:right-0 lg:mx-0 lg:mb-0 lg:aspect-auto lg:w-1/2">
+          <div
+            aria-hidden="true"
+            className="hero-arch-ring pointer-events-none absolute -inset-1.5 border-t-[1.5px] border-l-[1.5px] border-gold/85 lg:inset-y-0 lg:right-0 lg:-left-3"
+          />
+          <div className="hero-arch-mask relative h-full w-full overflow-hidden bg-sand">
+            {hero?.image_url ? (
+              <Image
+                src={hero.image_url}
+                alt={
+                  hero.image_alt ??
+                  "Caderno aberto sobre linho bege com caneta dourada sob luz natural"
+                }
+                fill
+                preload
+                fetchPriority="high"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col justify-end bg-surface p-8">
+                <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
+                  {settings.brand_signature}
+                </p>
+                <p className="mt-2 font-editorial text-3xl text-ink">
+                  {settings.brand_name}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* 2. CONEXÕES QUE ABREM CAMINHOS — 3 cartões principais + faixa editorial complementar */}
-      <section className="bg-surface py-14 sm:py-20 lg:py-24">
+      <section className="bg-surface py-16 lg:py-24">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <EditorialSectionHeader title="Conexões que abrem caminhos" />
 
@@ -169,9 +194,9 @@ export default async function HomePage() {
             {featuredPaths.map((item) => (
               <article
                 key={item.href}
-                className="group flex flex-col overflow-hidden rounded-[12px] border border-ink bg-surface transition-shadow duration-200 hover:shadow-[0_18px_36px_-22px_rgba(26,24,22,0.35)]"
+                className="group flex flex-col overflow-hidden rounded-[12px] border border-ink bg-surface shadow-[0_4px_14px_-10px_rgba(26,24,22,0.16)] transition-shadow duration-200 hover:shadow-[0_12px_24px_-18px_rgba(26,24,22,0.28)]"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border-subtle bg-sand">
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border-subtle bg-sand">
                   <Image
                     src={item.image}
                     alt={item.alt}
@@ -182,7 +207,7 @@ export default async function HomePage() {
                 </div>
                 <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
                   <div>
-                    <h3 className="font-editorial text-[2rem] leading-tight font-semibold text-ink">
+                    <h3 className="font-editorial text-[2.1rem] leading-tight font-semibold text-ink">
                       {item.title}
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-muted sm:text-[0.95rem]">
@@ -299,7 +324,7 @@ export default async function HomePage() {
                 </Link>
 
                 <div className="mt-6 flex flex-1 flex-col items-center">
-                  <h3 className="font-editorial text-[1.85rem] leading-tight font-semibold text-ink">
+                  <h3 className="font-editorial text-[1.9rem] leading-tight font-semibold text-ink">
                     {book.title}
                   </h3>
                   <p className="mt-1.5 font-editorial text-lg italic text-muted">
@@ -342,14 +367,14 @@ export default async function HomePage() {
 
       {/* 4. APRESENTAÇÃO BREVE — Com Simone Rodrigues (composição assimétrica sem cards repetidos) */}
       {intro ? (
-        <section className="bg-surface py-14 sm:py-20 lg:py-24">
+        <section className="bg-surface py-16 lg:py-24">
           <div className="mx-auto grid max-w-[1260px] grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
               <div className="rounded-[14px] border border-border-subtle bg-canvas p-7 sm:p-9">
-                <p className="text-xs font-semibold tracking-[0.2em] text-gold-deep uppercase">
+                <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
                   {settings.brand_signature}
                 </p>
-                <div className="mt-3 h-[2px] w-12 bg-gold" aria-hidden="true" />
+                <div className="mt-2.5 h-[2px] w-12 bg-gold" aria-hidden="true" />
                 <p className="mt-5 font-editorial text-3xl leading-[1.18] font-medium text-ink">
                   “{settings.tagline}”
                 </p>
@@ -385,7 +410,7 @@ export default async function HomePage() {
       ) : null}
 
       {/* 5. ENCONTROS E PALESTRAS — Agenda real apenas quando confirmada */}
-      <section className="border-t border-border-subtle/80 bg-canvas/55 py-14 sm:py-20">
+      <section className="border-t border-border-subtle/80 bg-canvas/55 py-16 lg:py-24">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-6">
@@ -459,30 +484,69 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. FAIXA PROJETOS DE COAUTORIA — fiel ao mockup aprovado */}
-      <section className="relative overflow-hidden border-t border-gold/55 bg-sand/75 py-14 sm:py-16">
+      {/* 6. FAIXA PROJETOS DE COAUTORIA — fiel ao mockup aprovado com curva e caneta dourada */}
+      <section className="relative overflow-hidden border-t border-gold/55 bg-sand/75 py-16 lg:py-20">
+        {/* Curva dourada contínua e caneta-tinteiro ancorada exatamente na ponta do traço */}
         <svg
-          viewBox="0 0 1200 180"
+          viewBox="0 0 1280 220"
           fill="none"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full opacity-75"
-          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          preserveAspectRatio="xMidYMid slice"
         >
+          <defs>
+            <linearGradient id="goldPenBody" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#B8862E" />
+              <stop offset="48%" stopColor="#E8C46E" />
+              <stop offset="100%" stopColor="#A87A22" />
+            </linearGradient>
+            <linearGradient id="goldPenHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFF4D1" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#A87A22" stopOpacity="0.2" />
+            </linearGradient>
+          </defs>
           <path
-            d="M420 148 C540 148, 595 62, 690 78 C775 92, 825 135, 920 82 C1005 34, 1085 40, 1180 12"
+            d="M470 172 C590 172, 650 74, 756 96 C842 114, 898 150, 992 86"
             stroke="#D6A441"
             strokeWidth="1.6"
+            opacity="0.88"
           />
-          <circle cx="716" cy="83" r="3.5" fill="#D6A441" />
+          <circle cx="776" cy="99" r="3.6" fill="#D6A441" />
+
+          {/* Caneta dourada em ~30° com a ponta pousada exatamente em (992, 86) */}
+          <g className="hidden md:block" transform="translate(992, 86) rotate(-28)">
+            <ellipse cx="96" cy="14" rx="90" ry="6" fill="#2D241F" fillOpacity="0.12" />
+            <path
+              d="M0 0 L30 -7 L30 7 Z"
+              fill="url(#goldPenBody)"
+              stroke="#805713"
+              strokeWidth="0.8"
+            />
+            <line x1="2" y1="0" x2="22" y2="0" stroke="#5C3D0A" strokeWidth="0.9" />
+            <circle cx="20" cy="0" r="1.4" fill="#5C3D0A" />
+            <rect x="30" y="-7.5" width="7" height="15" rx="1.5" fill="#805713" />
+            <rect x="37" y="-8" width="4" height="16" rx="1" fill="#F2D78C" />
+            <rect
+              x="41"
+              y="-8.5"
+              width="250"
+              height="17"
+              rx="4"
+              fill="url(#goldPenBody)"
+              stroke="#805713"
+              strokeWidth="0.7"
+            />
+            <rect x="44" y="-6" width="244" height="3.2" rx="1.5" fill="url(#goldPenHighlight)" />
+          </g>
         </svg>
 
-        <div className="relative mx-auto flex max-w-[1260px] flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
-          <div className="max-w-[58ch]">
+        <div className="relative z-10 mx-auto flex max-w-[1260px] flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-end lg:px-8">
+          <div className="max-w-[54ch]">
             <p className="text-xs font-semibold tracking-[0.2em] text-ink uppercase">
               {coauthorship?.eyebrow ?? "Projetos de coautoria"}
             </p>
             <div className="mt-2 h-[2px] w-10 bg-gold" aria-hidden="true" />
-            <h2 className="mt-4 font-editorial text-3xl leading-[1.08] font-semibold text-ink sm:text-4xl lg:text-[2.85rem]">
+            <h2 className="mt-4 font-editorial text-3xl leading-[1.06] font-semibold text-ink sm:text-4xl lg:text-[2.95rem]">
               {coauthorship?.title ?? "Sua história também pode fazer parte."}
             </h2>
             <p className="mt-2.5 text-base text-ink-soft">
@@ -490,10 +554,10 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="shrink-0 md:pt-14">
             <Link
               href={coauthorship?.cta_primary_href ?? "/coautoria"}
-              className="btn-primary min-w-[200px]"
+              className="btn-primary min-w-[210px]"
             >
               {coauthorship?.cta_primary_label ?? "Tenho interesse"}
             </Link>
