@@ -1,0 +1,334 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #F6EBDD;
+  --color-surface: #FFFBF5;
+  --color-sand: #EEDCC4;
+  --color-ink: #1A1816;
+  --color-ink-soft: #2D241F;
+  --color-muted: #685B4E;
+  --color-gold: #D6A441;
+  --color-gold-deep: #805713;
+  --color-border-subtle: #D9C2A4;
+  --color-danger: #9E2A2B;
+  --color-success: #2C5E3B;
+
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #F6EBDD;
+  --bg-surface: #FFFBF5;
+  --bg-sand: #EEDCC4;
+  --ink-primary: #1A1816;
+  --ink-secondary: #685B4E;
+  --gold-warm: #D6A441;
+  --gold-deep: #805713;
+  --border-subtle: #D9C2A4;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-size: 1rem;
+  line-height: 1.65;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-editorial {
+  font-family: var(--font-display);
+  color: var(--ink-primary);
+}
+
+/* Foco visível acessível em todos os controles interativos */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-deep);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Utilitário acessível (preserva elemento na árvore de acessibilidade) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@layer components {
+  /* Botões do sistema editorial (em @layer components para permitir overrides responsivos como hidden sm:inline-flex) */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 46px;
+    padding: 0.72rem 1.45rem;
+    border-radius: 10px;
+    background-color: #1A1816;
+    color: #FFFBF5;
+    font-weight: 500;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    border: 1px solid #1A1816;
+    transition: background-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: #2D241F;
+    box-shadow: 0 10px 24px -14px rgba(26, 24, 22, 0.45);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 46px;
+    padding: 0.72rem 1.45rem;
+    border-radius: 10px;
+    background-color: #FFFBF5;
+    color: #1A1816;
+    font-weight: 500;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    border: 1px solid #1A1816;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: #EEDCC4;
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 46px;
+    padding: 0.72rem 1.45rem;
+    border-radius: 10px;
+    background-color: #D6A441;
+    color: #1A1816;
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    border: 1px solid #B58529;
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .btn-gold:hover:not(:disabled) {
+    background-color: #C79532;
+  }
+}
+
+/* Controles de formulário acessíveis (min 16px para evitar zoom no iOS e 48px de alvo de toque) */
+.editorial-input {
+  width: 100%;
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-height: 48px;
+  padding: 0.75rem 0.95rem;
+  border-radius: 10px;
+  background-color: #FFFBF5;
+  color: #1A1816;
+  border: 1px solid #8A7A68;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.editorial-input:hover {
+  border-color: #1A1816;
+}
+
+.editorial-input:focus {
+  border-color: #1A1816;
+  box-shadow: 0 0 0 3px rgba(214, 164, 65, 0.28);
+  outline: none;
+}
+
+.editorial-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
+  border-color: #9E2A2B;
+  background-color: #FFF7F7;
+}
+
+@media (pointer: coarse) {
+  .editorial-input {
+    min-height: 52px;
+  }
+}
+
+/* Volume editorial sutil de lombada para livros sem deformar a capa frontal */
+.book-stage {
+  position: relative;
+  display: inline-block;
+  border-radius: 4px 10px 10px 4px;
+  box-shadow:
+    -6px 10px 24px -10px rgba(45, 36, 31, 0.34),
+    0 18px 34px -18px rgba(128, 87, 19, 0.3);
+}
+
+.book-stage::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 10px;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(26, 24, 22, 0.28) 0%,
+    rgba(255, 251, 245, 0.22) 55%,
+    rgba(26, 24, 22, 0.08) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ==========================================================================
+   Mobile Navigation Drawer (padrão <dialog> + scroll-snap do Modern Web Guidance)
+   ========================================================================== */
+.Drawer {
+  --drawer-width: min(21rem, 84dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.Drawer::backdrop {
+  background: #1A1816;
+  opacity: calc(var(--drawer-backdrop) * 0.48);
+}
+
+.Drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.Drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .Drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.Drawer-scroller::after {
+  content: "";
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.Drawer-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100svh;
+  background-color: #FFFBF5;
+  color: #1A1816;
+  border-inline-end: 1px solid #1A1816;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scrollbar-width: thin;
+}
+
+@supports (animation-timeline: scroll()) {
+  .Drawer {
+    timeline-scope: --drawer-fade;
+    animation: fade-drawer-backdrop linear both;
+    animation-timeline: --drawer-fade;
+  }
+
+  .Drawer-scroller {
+    scroll-timeline: --drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 1;
+    }
+    100% {
+      --drawer-backdrop: 0;
+    }
+  }
+}
+
+/* Entrada suave respeitando prefers-reduced-motion (conteúdo sempre visível sem JS) */
+@media (prefers-reduced-motion: no-preference) {
+  .editorial-fade-in {
+    animation: editorialFadeIn 320ms ease-out both;
+  }
+
+  @keyframes editorialFadeIn {
+    from {
+      opacity: 0.92;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
