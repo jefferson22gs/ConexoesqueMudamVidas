@@ -20,9 +20,8 @@ const PUBLIC_ROUTES = [
   "/livros/inquebraveis",
   "/mentorias",
   "/palestras",
-  "/eventos",
+  "/encontros",
   "/parcerias",
-  "/consultas",
   "/coautoria",
   "/projetos",
   "/contato",
@@ -221,7 +220,7 @@ async function runPwaProductionChecks(executablePath) {
   try {
     const page = pwaContext.pages()[0] || (await pwaContext.newPage());
 
-    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
 
     // Aguarda SW ficar pronto e ativo
     const swReady = await page.evaluate(async () => {
@@ -239,7 +238,7 @@ async function runPwaProductionChecks(executablePath) {
     }
 
     // Recarrega para garantir controle da página pelo SW
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "load" });
     const hasController = await page.evaluate(() =>
       Boolean(navigator.serviceWorker.controller)
     );
@@ -259,13 +258,13 @@ async function runPwaProductionChecks(executablePath) {
     }
 
     // Visita /livros (pública -> deve ir ao cache) e /admin/login (privada -> jamais pode ir ao cache)
-    await page.goto(`${BASE_URL}/livros`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/livros`, { waitUntil: "load" });
     await page.waitForTimeout(300);
-    await page.goto(`${BASE_URL}/admin/login`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/admin/login`, { waitUntil: "load" });
     await page.waitForTimeout(300);
 
     // Retorna para /livros online antes de simular queda real de rede
-    await page.goto(`${BASE_URL}/livros`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/livros`, { waitUntil: "load" });
     await page.waitForTimeout(250);
 
     // Teste offline real
@@ -421,7 +420,7 @@ async function run() {
     for (const route of PUBLIC_ROUTES) {
       await page.setViewportSize({ width: 1440, height: 900 });
       const resp = await page.goto(`${BASE_URL}${route}`, {
-        waitUntil: "networkidle",
+        waitUntil: "load",
       });
       if (!resp || resp.status() >= 400) {
         throw new Error(`Rota ${route} falhou com HTTP ${resp?.status()}`);
@@ -478,7 +477,7 @@ async function run() {
       if (!screenshotFile) continue;
 
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await assertResponsiveFit(page, "/", vp);
       await decodeAllImagesWithScroll(page);
       await page.screenshot({
@@ -491,11 +490,12 @@ async function run() {
         await page.waitForSelector("dialog[open]");
         const drawerText = await page.textContent("dialog[open]");
         for (const tab of [
-          "Mentorias",
-          "Palestras",
-          "Eventos",
+          "Pilares",
+          "Literatura",
+          "Encontros",
+          "Empreendedorismo",
+          "Ações sociais",
           "Parcerias",
-          "Consultas",
         ]) {
           if (!drawerText?.includes(tab)) {
             throw new Error(`Aba "${tab}" ausente no menu mobile!`);
@@ -509,7 +509,7 @@ async function run() {
     // Captura mobile da página de livro
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE_URL}/livros/da-dor-a-sua-maior-forca`, {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     await decodeAllImagesWithScroll(page);
     await page.screenshot({
