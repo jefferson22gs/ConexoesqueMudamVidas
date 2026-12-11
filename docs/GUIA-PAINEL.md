@@ -1,4 +1,4 @@
-# Guia Curto do Painel Administrativo — Conexões que Mudam Vidas
+# Guia Curto do Painel Administrativo — Conexão que Muda Vidas
 
 Este guia foi escrito para facilitar o uso diário do painel `/admin` sem exigir conhecimento técnico.
 

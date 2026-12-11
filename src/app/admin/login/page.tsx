@@ -32,7 +32,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps) {
     <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-12">
       <div className="w-full max-w-md rounded-[14px] border border-ink bg-surface p-7 shadow-sm sm:p-9">
         <div className="mb-6 flex flex-col items-center text-center">
-          <BrandMark brandName="Conexões que Mudam Vidas" compact />
+          <BrandMark brandName="Conexão que Muda Vidas" compact />
           <h1 className="mt-4 font-editorial text-3xl font-semibold text-ink">
             Painel Administrativo
           </h1>

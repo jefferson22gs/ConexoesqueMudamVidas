@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Conexões que Mudam Vidas — Com Simone Rodrigues";
+export const alt = "Conexão que Muda Vidas — Idealização Simone Rodrigues";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -48,7 +48,7 @@ export default function OpenGraphImage() {
               marginLeft: "8px",
             }}
           >
-            Com Simone Rodrigues
+            Idealização Simone Rodrigues
           </span>
         </div>
 
@@ -61,7 +61,7 @@ export default function OpenGraphImage() {
               color: "#1A1816",
             }}
           >
-            Conexões que Mudam Vidas
+            Conexão que Muda Vidas
           </div>
           <div
             style={{
@@ -78,8 +78,7 @@ export default function OpenGraphImage() {
               maxWidth: "880px",
             }}
           >
-            Livros, mentorias ligadas a cada obra, palestras, encontros, parcerias,
-            consultas e coautoria.
+            Conectando histórias, despertando talentos e transformando vidas.
           </div>
         </div>
 
@@ -94,7 +93,7 @@ export default function OpenGraphImage() {
             color: "#685B4E",
           }}
         >
-          <span>Histórias compartilhadas. Novas possibilidades.</span>
+          <span>Movimento de conexão, literatura, desenvolvimento humano e impacto social</span>
           <span style={{ color: "#1A1816", fontWeight: 600 }}>pt-BR</span>
         </div>
       </div>

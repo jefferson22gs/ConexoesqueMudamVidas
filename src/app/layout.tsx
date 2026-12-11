@@ -104,7 +104,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     appleWebApp: {
       capable: true,
-      title: "Conexões",
+      title: "Conexão",
       statusBarStyle: "default",
       startupImage: APPLE_STARTUP_IMAGES,
     },

@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
   title: "Sobre",
   description:
-    "Conheça a proposta editorial de Conexões que Mudam Vidas, com Simone Rodrigues.",
+    "Conheça o movimento Conexão que Muda Vidas — idealização Simone Rodrigues.",
   alternates: { canonical: "/sobre" },
 };
 

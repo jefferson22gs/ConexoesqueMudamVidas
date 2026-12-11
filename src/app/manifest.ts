@@ -5,10 +5,10 @@ const STANDARD_ICON_SIZES = [48, 72, 96, 128, 144, 152, 192, 256, 384, 512];
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Conexões que Mudam Vidas",
-    short_name: "Conexões",
+    name: "Conexão que Muda Vidas",
+    short_name: "Conexão",
     description:
-      "Livros, mentorias, palestras, encontros, parcerias, consultas e coautoria — Com Simone Rodrigues.",
+      "Conectando histórias, despertando talentos e transformando vidas — idealização Simone Rodrigues.",
     lang: "pt-BR",
     dir: "ltr",
     start_url: "/?source=pwa",
@@ -49,14 +49,14 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "1280x720",
         type: "image/png",
         form_factor: "wide",
-        label: "Página inicial no desktop — Conexões que Mudam Vidas",
+        label: "Página inicial no desktop — Conexão que Muda Vidas",
       },
       {
         src: "/screenshots/home-narrow.png",
         sizes: "390x844",
         type: "image/png",
         form_factor: "narrow",
-        label: "Página inicial no celular — Conexões que Mudam Vidas",
+        label: "Página inicial no celular — Conexão que Muda Vidas",
       },
     ],
     shortcuts: [

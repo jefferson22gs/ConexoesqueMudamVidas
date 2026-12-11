@@ -3,18 +3,27 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { PRIMARY_NAV_ITEMS } from "./nav-items";
+import {
+  buildNavGroups,
+  DEFAULT_PILLAR_NAV_ITEMS,
+  HEADER_CTA,
+  type PillarNavSeed,
+} from "./nav-items";
 import { InstallAppButton } from "./pwa/InstallAppButton";
 
 interface MobileNavDrawerProps {
   brandName: string;
+  pillars?: PillarNavSeed[];
 }
 
 /**
  * Drawer de navegação mobile construído com `<dialog>` modal nativo + scroll-snap
  * horizontal e `IntersectionObserver`, seguindo o guia `navigation-drawer` do Modern Web Guidance.
  */
-export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
+export function MobileNavDrawer({
+  brandName,
+  pillars = DEFAULT_PILLAR_NAV_ITEMS,
+}: MobileNavDrawerProps) {
   const pathname = usePathname();
   const drawerId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -22,6 +31,8 @@ export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+
+  const navGroups = buildNavGroups(pillars);
 
   const closeDrawer = useCallback(() => {
     const dialog = dialogRef.current;
@@ -57,12 +68,10 @@ export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
     scroller.scrollTo({ left: 0, behavior: "auto" });
   }, []);
 
-  // Fecha suavemente quando o usuário navega para outra rota
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog?.open) {
       dialog.close();
-      setIsOpen(false);
     }
   }, [pathname]);
 
@@ -88,7 +97,6 @@ export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
     );
     observer.observe(sheet);
 
-    // Fallback para navegadores sem suporte a scroll-driven animations
     const hasScrollTimeline =
       typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
     const onScroll = () => {
@@ -133,6 +141,9 @@ export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
       dialog.removeEventListener("click", onBackdropClick);
     };
   }, [closeDrawer]);
+
+  const directGroups = navGroups.filter((g) => g.href && !g.items);
+  const nestedGroups = navGroups.filter((g) => g.items && g.items.length > 0);
 
   return (
     <div className="xl:hidden">
@@ -194,65 +205,108 @@ export function MobileNavDrawer({ brandName }: MobileNavDrawerProps) {
               </button>
             </div>
 
-            <ul className="flex flex-col gap-1 px-4 py-4">
-              <li>
+            <div className="space-y-5 px-4 py-4">
+              <div>
                 <Link
                   href="/"
                   onClick={closeDrawer}
                   aria-current={pathname === "/" ? "page" : undefined}
-                  className={`flex min-h-[48px] items-center rounded-lg px-3.5 text-base font-medium transition-colors ${
+                  className={`flex min-h-[44px] items-center rounded-lg px-3.5 text-base font-medium transition-colors ${
                     pathname === "/"
-                      ? "bg-sand text-ink"
+                      ? "bg-sand text-ink underline decoration-gold decoration-2 underline-offset-4"
                       : "text-ink/90 hover:bg-canvas"
                   }`}
                 >
                   Início
                 </Link>
-              </li>
-              {PRIMARY_NAV_ITEMS.map((item) => {
-                const active =
-                  pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <li key={item.href}>
+              </div>
+
+              {nestedGroups.map((group) => (
+                <div key={group.label}>
+                  <p className="px-3.5 pb-1 text-[0.72rem] font-semibold tracking-[0.16em] text-gold-deep uppercase">
+                    {group.label}
+                  </p>
+                  <ul className="flex flex-col gap-0.5">
+                    {group.items!.map((item) => {
+                      const active =
+                        pathname === item.href ||
+                        (item.href !== "/pilares" &&
+                          pathname.startsWith(`${item.href}/`));
+                      return (
+                        <li key={`${group.label}-${item.href}`}>
+                          <Link
+                            href={item.href}
+                            onClick={closeDrawer}
+                            aria-current={active ? "page" : undefined}
+                            className={`flex min-h-[44px] items-center rounded-lg px-3.5 text-[0.95rem] font-medium transition-colors ${
+                              active
+                                ? "bg-sand text-ink underline decoration-gold decoration-2 underline-offset-4"
+                                : "text-ink/90 hover:bg-canvas"
+                            }`}
+                          >
+                            {item.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+
+              <div>
+                <p className="px-3.5 pb-1 text-[0.72rem] font-semibold tracking-[0.16em] text-gold-deep uppercase">
+                  Atuação e parcerias
+                </p>
+                <ul className="flex flex-col gap-0.5">
+                  {directGroups.map((group) => {
+                    const href = group.href!;
+                    const active =
+                      pathname === href || pathname.startsWith(`${href}/`);
+                    const mobileLabel =
+                      href === "/acoes-sociais" ? "Ações sociais" : group.label;
+                    return (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          onClick={closeDrawer}
+                          aria-current={active ? "page" : undefined}
+                          className={`flex min-h-[44px] items-center rounded-lg px-3.5 text-[0.95rem] font-medium transition-colors ${
+                            active
+                              ? "bg-sand text-ink underline decoration-gold decoration-2 underline-offset-4"
+                              : "text-ink/90 hover:bg-canvas"
+                          }`}
+                        >
+                          {mobileLabel}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                  <li>
                     <Link
-                      href={item.href}
+                      href="/contato"
                       onClick={closeDrawer}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex min-h-[48px] items-center rounded-lg px-3.5 text-base font-medium transition-colors ${
-                        active
-                          ? "bg-sand text-ink"
+                      aria-current={pathname === "/contato" ? "page" : undefined}
+                      className={`flex min-h-[44px] items-center rounded-lg px-3.5 text-[0.95rem] font-medium transition-colors ${
+                        pathname === "/contato"
+                          ? "bg-sand text-ink underline decoration-gold decoration-2 underline-offset-4"
                           : "text-ink/90 hover:bg-canvas"
                       }`}
                     >
-                      {item.label}
+                      Contato
                     </Link>
                   </li>
-                );
-              })}
-              <li>
-                <Link
-                  href="/projetos"
-                  onClick={closeDrawer}
-                  aria-current={pathname.startsWith("/projetos") ? "page" : undefined}
-                  className={`flex min-h-[48px] items-center rounded-lg px-3.5 text-base font-medium transition-colors ${
-                    pathname.startsWith("/projetos")
-                      ? "bg-sand text-ink"
-                      : "text-ink/90 hover:bg-canvas"
-                  }`}
-                >
-                  Projetos
-                </Link>
-              </li>
-            </ul>
+                </ul>
+              </div>
+            </div>
 
             <div className="flex flex-col gap-2.5 border-t border-border-subtle bg-canvas/60 p-4">
               <InstallAppButton className="w-full" onTrigger={closeDrawer} />
               <Link
-                href="/contato"
+                href={HEADER_CTA.href}
                 onClick={closeDrawer}
                 className="btn-primary w-full"
               >
-                Entre em contato
+                {HEADER_CTA.label}
               </Link>
             </div>
           </nav>

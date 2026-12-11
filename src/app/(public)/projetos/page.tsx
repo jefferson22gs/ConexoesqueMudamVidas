@@ -6,7 +6,7 @@ import { getPublicProjects } from "@/lib/repositories/content-repository";
 export const metadata: Metadata = {
   title: "Projetos",
   description:
-    "Visão geral de todas as frentes e novas iniciativas de Conexões que Mudam Vidas, com Simone Rodrigues.",
+    "Visão geral de todas as frentes e novas iniciativas de Conexão que Muda Vidas, com idealização de Simone Rodrigues.",
   alternates: { canonical: "/projetos" },
 };
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buildWhatsAppUrl, sanitizeHttpsOnlyUrl } from "@/lib/security/urls";
 import type { SiteSettingsRecord } from "@/lib/types/domain";
 import { BrandMark } from "./BrandMark";
-import { PRIMARY_NAV_ITEMS } from "./nav-items";
+import { FOOTER_NAV_COLUMNS } from "./nav-items";
 import { InstallAppButton } from "./pwa/InstallAppButton";
 
 interface SiteFooterProps {
@@ -22,8 +22,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
 
   return (
     <footer className="safe-footer border-t border-gold/55 bg-surface text-ink">
-      {/* Faixa superior fiel ao mockup aprovado — clara, elegante e direta */}
-      <div className="safe-x mx-auto max-w-[1260px] py-7">
+      <div className="safe-x mx-auto max-w-[1260px] py-8">
         <div className="flex flex-col items-start justify-between gap-5 border-b border-border-subtle pb-7 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-5 md:flex-nowrap">
             <BrandMark brandName={settings.brand_name} compact />
@@ -31,8 +30,8 @@ export function SiteFooter({ settings }: SiteFooterProps) {
               className="hidden h-9 w-[1.5px] shrink-0 bg-gold md:inline-block"
               aria-hidden="true"
             />
-            <p className="text-base font-medium text-ink md:whitespace-nowrap">
-              Vamos criar novas conexões?
+            <p className="max-w-[38ch] text-sm font-medium text-ink sm:text-base">
+              {settings.tagline}
             </p>
           </div>
 
@@ -48,19 +47,21 @@ export function SiteFooter({ settings }: SiteFooterProps) {
               </a>
             ) : null}
             <InstallAppButton />
-            <Link href="/contato" className="btn-secondary text-sm">
-              Entre em contato
+            <Link
+              href="/contato?assunto=participar"
+              className="btn-primary text-sm"
+            >
+              Faça parte
             </Link>
           </div>
         </div>
 
-        {/* Navegação complementar e informações institucionais */}
         <div className="grid grid-cols-1 gap-8 pt-8 md:grid-cols-12">
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <p className="text-xs font-semibold tracking-[0.18em] text-gold-deep uppercase">
-              {settings.brand_signature}
+              Idealização: Simone Rodrigues
             </p>
-            <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-muted">
+            <p className="mt-2 max-w-[40ch] text-sm leading-relaxed text-muted">
               {settings.tagline}
             </p>
             {settings.contact_email ? (
@@ -75,7 +76,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
               </p>
             ) : null}
             {socialLinks.length > 0 ? (
-              <ul className="mt-4 flex flex-wrap gap-3" aria-label="Redes sociais">
+              <ul className="mt-4 flex flex-wrap gap-2.5" aria-label="Redes sociais">
                 {socialLinks.map((social) => (
                   <li key={social.label}>
                     <a
@@ -94,48 +95,48 @@ export function SiteFooter({ settings }: SiteFooterProps) {
 
           <nav
             aria-label="Links do rodapé"
-            className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 md:col-span-7"
+            className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-8"
           >
-            {PRIMARY_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="py-1.5 text-sm text-ink/85 transition-colors hover:text-gold-deep hover:underline underline-offset-4"
-              >
-                {item.label}
-              </Link>
+            {FOOTER_NAV_COLUMNS.map((col) => (
+              <div key={col.heading}>
+                <p className="text-xs font-semibold tracking-[0.16em] text-gold-deep uppercase">
+                  {col.heading}
+                </p>
+                <ul className="mt-3 flex flex-col gap-1.5">
+                  {col.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="inline-block py-1 text-sm text-ink/85 transition-colors hover:text-gold-deep hover:underline underline-offset-4"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-            <Link
-              href="/projetos"
-              className="py-1.5 text-sm text-ink/85 transition-colors hover:text-gold-deep hover:underline underline-offset-4"
-            >
-              Projetos
-            </Link>
-            <Link
-              href="/contato"
-              className="py-1.5 text-sm text-ink/85 transition-colors hover:text-gold-deep hover:underline underline-offset-4"
-            >
-              Contato
-            </Link>
-            <Link
-              href="/privacidade"
-              className="py-1.5 text-sm text-ink/85 transition-colors hover:text-gold-deep hover:underline underline-offset-4"
-            >
-              Política de Privacidade
-            </Link>
           </nav>
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-border-subtle/80 pt-5 text-xs text-muted sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} {settings.brand_name} · {settings.brand_signature}.
+            © {new Date().getFullYear()} {settings.brand_name} · Idealização: Simone Rodrigues.
           </p>
-          <Link
-            href="/admin"
-            className="text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
-          >
-            Área administrativa
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/privacidade"
+              className="text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+            >
+              Política de Privacidade
+            </Link>
+            <Link
+              href="/admin"
+              className="text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+            >
+              Área administrativa
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

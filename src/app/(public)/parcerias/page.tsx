@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Parcerias",
   description:
-    "Espaço aberto para conversas sobre parcerias editoriais, institucionais e projetos ligados a Conexões que Mudam Vidas.",
+    "Espaço aberto para conversas sobre parcerias editoriais, institucionais e projetos ligados a Conexão que Muda Vidas.",
   alternates: { canonical: "/parcerias" },
 };
 

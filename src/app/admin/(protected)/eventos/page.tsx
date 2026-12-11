@@ -74,7 +74,7 @@ export default async function AdminEventosPage({ searchParams }: PageProps) {
               <option value="encerrado">Encerrado</option>
               <option value="cancelado">Cancelado</option>
             </select>
-            <input name="organizer" required defaultValue="Conexões que Mudam Vidas" placeholder="Organização" className="editorial-input" />
+            <input name="organizer" required defaultValue="Conexão que Muda Vidas" placeholder="Organização" className="editorial-input" />
             <input name="guests" placeholder="Convidados (ex.: casal parceiro confirmado)" className="editorial-input" />
             <select name="delivery_format" defaultValue="" className="editorial-input">
               <option value="">Formato ainda em definição</option>

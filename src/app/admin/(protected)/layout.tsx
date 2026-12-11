@@ -7,7 +7,7 @@ import { signOutAdminAction } from "../actions";
 export const metadata: Metadata = {
   title: {
     default: "Painel Administrativo",
-    template: "%s | Painel — Conexões que Mudam Vidas",
+    template: "%s | Painel — Conexão que Muda Vidas",
   },
   robots: { index: false, follow: false },
 };
@@ -38,7 +38,7 @@ export default async function AdminProtectedLayout({
       <header className="border-b border-gold/55 bg-surface">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-4">
-            <BrandMark brandName="Conexões que Mudam Vidas" href="/admin" compact />
+            <BrandMark brandName="Conexão que Muda Vidas" href="/admin" compact />
             <span className="rounded-full border border-gold bg-canvas px-3 py-0.5 text-xs font-semibold text-gold-deep">
               Painel
             </span>

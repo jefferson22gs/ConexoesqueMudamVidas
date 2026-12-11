@@ -216,8 +216,8 @@ async function run() {
           <body>
             <div class="emblem">${EMBLEM_SVG}</div>
             <div class="rule"></div>
-            <h1>Conexões que Mudam Vidas</h1>
-            <p>Com Simone Rodrigues</p>
+            <h1>Conexão que Muda Vidas</h1>
+            <p>Idealização Simone Rodrigues</p>
           </body>
         </html>`);
       await page.evaluate(() => document.fonts.ready);

@@ -457,7 +457,7 @@ export function createResendNotifier(): EmailNotifier | null {
         body: JSON.stringify({
           from: cfg.from,
           to: [cfg.to],
-          subject: `[Conexões que Mudam Vidas] Novo contato: ${payload.categoryLabel}`,
+          subject: `[Conexão que Muda Vidas] Novo contato: ${payload.categoryLabel}`,
           text: [
             `Uma nova manifestação de interesse foi registrada no painel administrativo.`,
             ``,

@@ -17,7 +17,7 @@ const BASE_EVENT: EventRecord = {
   title: "Encontro para Casais",
   description: "Encontro com casal convidado parceiro.",
   audience_type: "casais",
-  organizer: "Conexões que Mudam Vidas",
+  organizer: "Conexão que Muda Vidas",
   guests: "Casal convidado",
   delivery_format: null,
   venue: null,

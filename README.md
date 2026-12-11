@@ -1,6 +1,6 @@
-# Conexões que Mudam Vidas — Site Institucional, Landing Pages por Livro e Painel Administrativo
+# Conexão que Muda Vidas — Site Institucional, Landing Pages por Livro e Painel Administrativo
 
-Site editorial e institucional criado para reunir as iniciativas de **Simone Rodrigues** sob a marca de trabalho **Conexões que Mudam Vidas**, com identidade visual clara em **bege, dourado e preto pontual**, landing page dedicada por livro vinculada à respectiva mentoria, páginas próprias para **Mentorias, Palestras, Eventos (mulheres e casais), Parcerias, Consultas, Coautoria e Projetos**, formulário acessível com proteção anti-spam/idempotência e painel administrativo protegido em `/admin`.
+Site editorial e institucional criado para reunir as iniciativas de **Simone Rodrigues** sob a marca de trabalho **Conexão que Muda Vidas**, com identidade visual clara em **bege, dourado e preto pontual**, landing page dedicada por livro vinculada à respectiva mentoria, páginas próprias para **Mentorias, Palestras, Eventos (mulheres e casais), Parcerias, Consultas, Coautoria e Projetos**, formulário acessível com proteção anti-spam/idempotência e painel administrativo protegido em `/admin`.
 
 ---
 
@@ -88,7 +88,7 @@ Não há cadastro público de administradores nem senha fixa no código.
 1. Crie uma conta no [Resend](https://resend.com/) e valide o domínio remetente.
 2. Configure em `.env.local` (e nas variáveis da Vercel):
    - `RESEND_API_KEY`
-   - `EMAIL_FROM` (ex.: `Conexões que Mudam Vidas <contato@seudominio.com.br>`)
+   - `EMAIL_FROM` (ex.: `Conexão que Muda Vidas <contato@seudominio.com.br>`)
    - `CONTACT_NOTIFICATION_EMAIL` (e-mail de destino da equipe)
 3. Sem estas variáveis, ou em caso de falha temporária do Resend, o contato **continua sendo salvo normalmente no banco** e fica disponível no painel `/admin/contatos` (com `email_notification_status = 'not_configured'` ou `'failed'`).
 
@@ -107,7 +107,7 @@ Não há cadastro público de administradores nem senha fixa no código.
 
 ## 8. Pendências Concretas para Lançamento (Aguardando Cliente)
 
-- [ ] **Validação do nome definitivo da marca** (*Conexões que Mudam Vidas*, singular/plural) e escolha/registro do **domínio oficial**.
+- [ ] **Validação do nome definitivo da marca** (*Conexão que Muda Vidas*, singular/plural) e escolha/registro do **domínio oficial**.
 - [ ] **Retrato autorizado e biografia aprovada** de Simone Rodrigues para a página `/sobre` e eventual destaque na Home.
 - [ ] **Contatos e redes sociais oficiais:** número internacional de WhatsApp, e-mail público e links oficiais de Instagram/YouTube/LinkedIn (configuráveis em `/admin/identidade`).
 - [ ] **Inquebráveis:** arquivo isolado da capa oficial em alta resolução (não recriada artificialmente), ficha editorial completa, créditos definitivos e eventual link comercial.

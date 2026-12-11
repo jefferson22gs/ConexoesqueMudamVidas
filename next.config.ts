@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
       ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
       : [],
   },
+  async redirects() {
+    return [
+      {
+        source: "/eventos",
+        destination: "/encontros",
+        permanent: true,
+      },
+      {
+        source: "/consultas",
+        destination: "/pilares/direito-e-cidadania",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

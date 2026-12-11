@@ -6,7 +6,7 @@ import { getPublicSiteSettings } from "@/lib/repositories/content-repository";
 export const metadata: Metadata = {
   title: "Política de Privacidade",
   description:
-    "Como os dados pessoais enviados pelos formulários do site Conexões que Mudam Vidas são tratados, armazenados e protegidos.",
+    "Como os dados pessoais enviados pelos formulários da plataforma Conexão que Muda Vidas são tratados, armazenados e protegidos.",
   alternates: { canonical: "/privacidade" },
 };
 

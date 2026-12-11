@@ -27,7 +27,7 @@ const supabase = createClient(supabaseUrl, secretKey, {
 });
 
 async function run() {
-  console.log("Iniciando seed idempotente de Conexões que Mudam Vidas...");
+  console.log("Iniciando seed idempotente de Conexão que Muda Vidas...");
 
   const { error: settingsError } = await supabase
     .from("site_settings")

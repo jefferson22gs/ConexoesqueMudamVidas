@@ -13,7 +13,7 @@ import type { InquiryCategory } from "@/lib/types/domain";
 export const metadata: Metadata = {
   title: "Contato",
   description:
-    "Entre em contato com Conexões que Mudam Vidas escolhendo o assunto ideal: livros, mentorias, palestras, eventos, parcerias, consultas ou coautoria.",
+    "Entre em contato com Conexão que Muda Vidas escolhendo o assunto ideal: participação, livros, mentorias, palestras, encontros, parcerias ou coautoria.",
   alternates: { canonical: "/contato" },
 };
 

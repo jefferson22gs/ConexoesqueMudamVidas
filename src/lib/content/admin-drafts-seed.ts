@@ -120,7 +120,7 @@ export const DRAFT_EVENTS_SEED: EventRecord[] = [
     description:
       "Rascunho interno para cadastro de data, formato e local do próximo encontro para mulheres.",
     audience_type: "mulheres",
-    organizer: "Conexões que Mudam Vidas · Com Simone Rodrigues",
+    organizer: "Conexão que Muda Vidas · Com Simone Rodrigues",
     guests: null,
     delivery_format: null,
     venue: null,
@@ -147,7 +147,7 @@ export const DRAFT_EVENTS_SEED: EventRecord[] = [
     description:
       "Rascunho interno da frente de casais realizada com participação de casal parceiro convidado.",
     audience_type: "casais",
-    organizer: "Conexões que Mudam Vidas",
+    organizer: "Conexão que Muda Vidas",
     guests: "Casal convidado (nomes e apresentação pendentes de confirmação)",
     delivery_format: null,
     venue: null,
@@ -203,7 +203,7 @@ export const INITIAL_EDITORIAL_NOTES_SEED: EditorialNoteRecord[] = [
     internal_notes:
       "Validar grafia definitiva do nome da marca (singular vs plural), domínio definitivo, foto real autorizada de Simone, biografia aprovada, WhatsApp internacional oficial, redes sociais e escopo detalhado das abas Parcerias e Consultas.",
     pending_items: [
-      "Validar nome definitivo da marca (Conexões que Mudam Vidas) e domínio real",
+      "Validar nome definitivo da marca (Conexão que Muda Vidas) e domínio real",
       "Enviar foto real autorizada e biografia aprovada de Simone Rodrigues",
       "Informar WhatsApp internacional, e-mail de contato e links reais das redes sociais",
       "Definir escopo comercial das mentorias por livro",

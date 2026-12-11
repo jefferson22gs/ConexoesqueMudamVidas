@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     clientFingerprint: ip,
     persistence: createSupabaseInquiryPersistence(),
     notifier: createResendNotifier(),
-    rateLimitSalt: getSupabaseSecretKey()?.slice(0, 16) ?? "conexoes-local-salt",
+    rateLimitSalt: getSupabaseSecretKey()?.slice(0, 16) ?? "conexao-local-salt",
   });
 
   return NextResponse.json(result, {

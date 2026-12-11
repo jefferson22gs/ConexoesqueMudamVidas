@@ -1,4 +1,4 @@
-/* Service Worker v2 — Conexões que Mudam Vidas
+/* Service Worker v2 — Conexão que Muda Vidas
  * Regras estritas de segurança:
  * - Jamais armazena em cache /admin, /api, /auth ou prévias protegidas (preview=, token=)
  * - Jamais armazena métodos não-GET ou respostas com no-store / private / Set-Cookie / status != 200

@@ -16,20 +16,20 @@ import type {
 
 export const APPROVED_SITE_SETTINGS: SiteSettingsRecord = {
   id: 1,
-  brand_name: "Conexões que Mudam Vidas",
-  brand_signature: "Com Simone Rodrigues",
-  tagline: "Livros, mentorias e encontros para conectar histórias e pessoas.",
+  brand_name: "Conexão que Muda Vidas",
+  brand_signature: "Idealização Simone Rodrigues",
+  tagline: "Conectando histórias, despertando talentos e transformando vidas.",
   contact_email: null,
   whatsapp_number: null,
   whatsapp_default_message:
-    "Olá! Vim pelo site Conexões que Mudam Vidas e gostaria de conversar.",
+    "Olá! Vim pela plataforma Conexão que Muda Vidas e gostaria de conversar.",
   instagram_url: null,
   youtube_url: null,
   linkedin_url: null,
-  seo_title: "Conexões que Mudam Vidas | Com Simone Rodrigues",
+  seo_title: "Conexão que Muda Vidas | Idealização Simone Rodrigues",
   seo_description:
-    "Conheça os livros de Simone Rodrigues, as mentorias ligadas a cada obra e os projetos de palestras, encontros, parcerias, consultas e coautoria.",
-  updated_at: "2026-12-10T12:00:00.000Z",
+    "Movimento de conexão, conhecimento, desenvolvimento humano, literatura, mentorias, empreendedorismo e impacto social — idealização Simone Rodrigues.",
+  updated_at: "2026-12-11T12:00:00.000Z",
 };
 
 export const APPROVED_BOOKS: BookRecord[] = [
@@ -167,7 +167,7 @@ export const APPROVED_CONTENT_SECTIONS: ContentSectionRecord[] = [
     eyebrow: "A proposta",
     title: "Escrita, escuta e encontros que aproximam pessoas",
     subtitle:
-      "Conexões que Mudam Vidas reúne em um único lugar os caminhos construídos por Simone Rodrigues a partir dos livros e do diálogo com diferentes públicos.",
+      "Conexão que Muda Vidas reúne em um único lugar os caminhos construídos por Simone Rodrigues a partir dos livros e do diálogo com diferentes públicos.",
     body: "Cada iniciativa nasce do cuidado com histórias reais — seja na leitura de uma obra, no interesse por uma mentoria vinculada a cada livro, em uma palestra ou em encontros pensados para mulheres e casais.",
     cta_primary_label: "Conhecer sobre o projeto",
     cta_primary_href: "/sobre",
@@ -210,7 +210,7 @@ export const APPROVED_CONTENT_SECTIONS: ContentSectionRecord[] = [
     eyebrow: "Com Simone Rodrigues",
     title: "Um espaço para reunir livros, mentorias e novos encontros",
     subtitle:
-      "Conexões que Mudam Vidas nasceu para abrigar diferentes projetos que conversam entre si e alcançam públicos distintos.",
+      "Conexão que Muda Vidas nasceu para abrigar diferentes projetos que conversam entre si e alcançam públicos distintos.",
     body: "A partir do trabalho desenvolvido na escrita e na mentoria, Simone Rodrigues reúne neste espaço suas obras publicadas e em coautoria, a proposta de mentorias vinculadas a cada livro, convites para palestras, encontros dedicados a mulheres e eventos para casais realizados com a participação de um casal convidado.\n\nEste espaço cresce de forma orgânica: novos projetos, agendas e materiais são incorporados à medida que são confirmados, preservando clareza e acolhimento em cada etapa.",
     cta_primary_label: "Explorar os livros",
     cta_primary_href: "/livros",
@@ -321,7 +321,7 @@ export const APPROVED_CONTENT_SECTIONS: ContentSectionRecord[] = [
     title: "Caminhos construídos em conjunto",
     subtitle:
       "Um espaço aberto para conversar sobre colaborações editoriais, institucionais e projetos ligados a eventos e livros.",
-    body: "Se você representa uma instituição, livraria, editora, marca ou iniciativa alinhada à proposta de Conexões que Mudam Vidas e deseja apresentar uma ideia de parceria, compartilhe os detalhes iniciais pelo formulário abaixo.",
+    body: "Se você representa uma instituição, livraria, editora, marca ou iniciativa alinhada à proposta de Conexão que Muda Vidas e deseja apresentar uma ideia de parceria, compartilhe os detalhes iniciais pelo formulário abaixo.",
     cta_primary_label: "Enviar proposta de parceria",
     cta_primary_href: "#formulario-parceria",
     cta_secondary_label: null,
