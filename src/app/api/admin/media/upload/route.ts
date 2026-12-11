@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi(["owner", "admin", "editor"]);
   if (!auth.ok) {
     return NextResponse.json(
       { error: "Acesso administrativo necessário." },

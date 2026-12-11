@@ -3,7 +3,14 @@ import { upsertProjectAction } from "@/app/admin/actions";
 import { getSupabaseSecretKey } from "@/lib/env";
 import { signPreviewToken } from "@/lib/security/urls";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { EditorialNoteRecord, ProjectRecord } from "@/lib/types/domain";
+import {
+  PLATFORM_STATUS_LABELS,
+  type EditorialNoteRecord,
+  type PillarRecord,
+  type ProgramAreaRecord,
+  type ProjectRecord,
+} from "@/lib/types/domain";
+import { PLATFORM_STATUSES } from "@/lib/validation/schemas";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -20,27 +27,47 @@ function buildPreviewHref(id: string): string | null {
 export default async function AdminProjetosPage({ searchParams }: PageProps) {
   const query = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const [projectsRes, notesRes] = supabase
+  const [projectsRes, notesRes, pillarsRes, areasRes] = supabase
     ? await Promise.all([
-        supabase.from("projects").select("*").order("sort_order", { ascending: true }),
-        supabase.from("editorial_notes").select("*").eq("entity_type", "project"),
+        supabase
+          .from("projects")
+          .select("*")
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("editorial_notes")
+          .select("*")
+          .eq("entity_type", "project"),
+        supabase
+          .from("pillars")
+          .select("id, title")
+          .order("sort_order", { ascending: true }),
+        supabase
+          .from("program_areas")
+          .select("id, title")
+          .order("sort_order", { ascending: true }),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
   const projects = (projectsRes.data ?? []) as ProjectRecord[];
+  const pillars = (pillarsRes.data ?? []) as Pick<PillarRecord, "id" | "title">[];
+  const areas = (areasRes.data ?? []) as Pick<ProgramAreaRecord, "id" | "title">[];
   const notesMap = new Map(
-    ((notesRes.data ?? []) as EditorialNoteRecord[]).map((n) => [n.entity_id, n.internal_notes])
+    ((notesRes.data ?? []) as EditorialNoteRecord[]).map((n) => [
+      n.entity_id,
+      n.internal_notes,
+    ])
   );
 
   return (
     <div className="space-y-6">
       <div className="rounded-[12px] border border-ink bg-surface p-6">
         <h1 className="font-editorial text-3xl font-semibold text-ink">
-          Projetos, coautorias e novas iniciativas
+          Projetos e iniciativas
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Cadastre projetos de coautoria, parcerias, consultas, palestras ou novas
-          iniciativas sem precisar alterar código.
+          Cadastre projetos ligados aos pilares e frentes do movimento com estado
+          transparente (ideia, planejamento, aberto, em andamento, concluído ou
+          arquivado).
         </p>
         {query.salvo === "1" ? (
           <p role="status" className="mt-3 text-sm font-medium text-success">
@@ -62,22 +89,40 @@ export default async function AdminProjetosPage({ searchParams }: PageProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input name="title" required placeholder="Título do projeto" className="editorial-input" />
             <input name="slug" required placeholder="slug-do-projeto" className="editorial-input" />
-            <select name="category" defaultValue="coautoria" className="editorial-input">
+            <select name="category" defaultValue="iniciativa" className="editorial-input">
+              <option value="iniciativa">Iniciativa do movimento</option>
               <option value="coautoria">Coautoria</option>
               <option value="palestra">Palestra</option>
               <option value="parceria">Parceria</option>
-              <option value="consulta">Consulta</option>
-              <option value="iniciativa">Nova iniciativa</option>
             </select>
-            <select name="project_state" defaultValue="em_planejamento" className="editorial-input">
-              <option value="em_planejamento">Em planejamento</option>
-              <option value="captando_interesse">Captando interesse</option>
-              <option value="ativo">Ativo</option>
-              <option value="concluido">Concluído</option>
+            <select name="project_state" defaultValue="planejamento" className="editorial-input">
+              {PLATFORM_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {PLATFORM_STATUS_LABELS[st]}
+                </option>
+              ))}
             </select>
+            <select name="pillar_id" defaultValue="" className="editorial-input">
+              <option value="">Pilar relacionado (opcional)</option>
+              {pillars.map((pil) => (
+                <option key={pil.id} value={pil.id}>
+                  {pil.title}
+                </option>
+              ))}
+            </select>
+            <select name="program_area_id" defaultValue="" className="editorial-input">
+              <option value="">Frente do movimento (opcional)</option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.title}
+                </option>
+              ))}
+            </select>
+            <input name="responsible" placeholder="Responsável confirmado (opcional)" className="editorial-input" />
+            <input name="locality" placeholder="Localidade (opcional)" className="editorial-input" />
             <input name="participants" placeholder="Participantes (opcional)" className="editorial-input" />
             <input name="cta_label" placeholder="Rótulo do CTA (opcional)" className="editorial-input" />
-            <input name="cta_url" placeholder="Link do CTA (/... ou https://...)" className="editorial-input" />
+            <input name="cta_url" placeholder="Link do CTA (/... ou https://...)" className="editorial-input sm:col-span-2" />
           </div>
           <textarea name="summary" required rows={2} placeholder="Resumo" className="editorial-input" />
           <textarea name="content" rows={3} placeholder="Conteúdo detalhado" className="editorial-input" />
@@ -105,13 +150,19 @@ export default async function AdminProjetosPage({ searchParams }: PageProps) {
             <input type="hidden" name="id" value={p.id} />
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
               <div>
-                <h2 className="font-editorial text-2xl font-semibold text-ink">{p.title}</h2>
+                <h2 className="font-editorial text-2xl font-semibold text-ink">
+                  {p.title}
+                </h2>
                 <p className="text-xs text-muted">
-                  /projetos/{p.slug} · {p.is_published ? "Publicado" : "Rascunho privado"}
+                  /projetos/{p.slug} · {PLATFORM_STATUS_LABELS[p.project_state] ?? p.project_state} ·{" "}
+                  {p.is_published ? "Publicado" : "Rascunho privado"}
                 </p>
               </div>
               {previewHref ? (
-                <Link href={previewHref} className="btn-secondary min-h-[38px] px-3 py-1.5 text-xs">
+                <Link
+                  href={previewHref}
+                  className="btn-secondary min-h-[38px] px-3 py-1.5 text-xs"
+                >
                   Prévia protegida
                 </Link>
               ) : null}
@@ -121,21 +172,42 @@ export default async function AdminProjetosPage({ searchParams }: PageProps) {
               <input name="title" required defaultValue={p.title} className="editorial-input" />
               <input name="slug" required defaultValue={p.slug} className="editorial-input" />
               <select name="category" defaultValue={p.category} className="editorial-input">
+                <option value="iniciativa">Iniciativa do movimento</option>
                 <option value="coautoria">Coautoria</option>
                 <option value="palestra">Palestra</option>
                 <option value="parceria">Parceria</option>
-                <option value="consulta">Consulta</option>
-                <option value="iniciativa">Nova iniciativa</option>
+                {p.category === "consulta" ? (
+                  <option value="consulta">Legado (consulta)</option>
+                ) : null}
               </select>
               <select name="project_state" defaultValue={p.project_state} className="editorial-input">
-                <option value="em_planejamento">Em planejamento</option>
-                <option value="captando_interesse">Captando interesse</option>
-                <option value="ativo">Ativo</option>
-                <option value="concluido">Concluído</option>
+                {PLATFORM_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {PLATFORM_STATUS_LABELS[st]}
+                  </option>
+                ))}
               </select>
+              <select name="pillar_id" defaultValue={p.pillar_id ?? ""} className="editorial-input">
+                <option value="">Sem pilar</option>
+                {pillars.map((pil) => (
+                  <option key={pil.id} value={pil.id}>
+                    {pil.title}
+                  </option>
+                ))}
+              </select>
+              <select name="program_area_id" defaultValue={p.program_area_id ?? ""} className="editorial-input">
+                <option value="">Sem frente vinculada</option>
+                {areas.map((area) => (
+                  <option key={area.id} value={area.id}>
+                    {area.title}
+                  </option>
+                ))}
+              </select>
+              <input name="responsible" defaultValue={p.responsible ?? ""} placeholder="Responsável confirmado" className="editorial-input" />
+              <input name="locality" defaultValue={p.locality ?? ""} placeholder="Localidade" className="editorial-input" />
               <input name="participants" defaultValue={p.participants ?? ""} placeholder="Participantes" className="editorial-input" />
               <input name="cta_label" defaultValue={p.cta_label ?? ""} placeholder="Texto do CTA" className="editorial-input" />
-              <input name="cta_url" defaultValue={p.cta_url ?? ""} placeholder="URL do CTA" className="editorial-input" />
+              <input name="cta_url" defaultValue={p.cta_url ?? ""} placeholder="URL do CTA" className="editorial-input sm:col-span-2" />
             </div>
 
             <textarea name="summary" required rows={2} defaultValue={p.summary} className="editorial-input" />

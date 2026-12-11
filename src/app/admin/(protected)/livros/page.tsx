@@ -74,6 +74,7 @@ export default async function AdminLivrosPage({ searchParams }: PageProps) {
               <option value="disponivel">Disponível em canal oficial</option>
               <option value="apresentacao_editorial">Apresentação editorial</option>
               <option value="em_preparacao">Em preparação</option>
+              <option value="proposto">Proposta editorial (livro coletivo)</option>
             </select>
             <input name="publisher" placeholder="Editora (opcional)" className="editorial-input" />
             <input name="editorial_coordinator" placeholder="Coordenação editorial (opcional)" className="editorial-input" />
@@ -177,6 +178,7 @@ export default async function AdminLivrosPage({ searchParams }: PageProps) {
                   <option value="disponivel">Disponível em canal oficial</option>
                   <option value="apresentacao_editorial">Apresentação editorial</option>
                   <option value="em_preparacao">Em preparação</option>
+                  <option value="proposto">Proposta editorial (livro coletivo)</option>
                 </select>
               </div>
               <div>

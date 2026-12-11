@@ -6,7 +6,7 @@ import type { InquiryRecord } from "@/lib/types/domain";
 import { INQUIRY_CATEGORIES, INQUIRY_STATUSES } from "@/lib/validation/schemas";
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi(["owner", "admin"]);
   if (!auth.ok) {
     return NextResponse.json(
       { error: "Acesso administrativo necessário." },
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="contatos-conexoes-${dateTag}.csv"`,
+      "Content-Disposition": `attachment; filename="contatos-conexao-${dateTag}.csv"`,
       "Cache-Control": "no-store, private",
       "X-Robots-Tag": "noindex, nofollow",
     },

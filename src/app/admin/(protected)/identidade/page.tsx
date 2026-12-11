@@ -1,4 +1,5 @@
 import { saveSiteSettingsAction } from "@/app/admin/actions";
+import { requireRoleOrRedirect } from "@/lib/auth/require-admin";
 import { APPROVED_SITE_SETTINGS } from "@/lib/content/approved-seed";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { SiteSettingsRecord } from "@/lib/types/domain";
@@ -8,6 +9,7 @@ type PageProps = {
 };
 
 export default async function AdminIdentidadePage({ searchParams }: PageProps) {
+  await requireRoleOrRedirect(["owner", "admin"]);
   const query = await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data } = supabase

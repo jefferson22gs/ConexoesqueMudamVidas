@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdminOrRedirect } from "@/lib/auth/require-admin";
+import { recordAudit } from "@/lib/auth/audit";
+import { requireRoleOrRedirect } from "@/lib/auth/require-admin";
 import { assertTrustedActionOrigin } from "@/lib/security/csrf";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -15,7 +16,7 @@ import {
   siteSettingsUpdateSchema,
 } from "@/lib/validation/schemas";
 
-function revalidateAllPublicPaths() {
+export async function revalidateAllPublicPaths() {
   const paths = [
     "/",
     "/sobre",
@@ -50,7 +51,7 @@ export async function signOutAdminAction() {
 
 export async function saveSiteSettingsAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin"]);
 
   const parsed = siteSettingsUpdateSchema.safeParse({
     brand_name: formData.get("brand_name"),
@@ -82,17 +83,20 @@ export async function saveSiteSettingsAction(formData: FormData) {
     .upsert({ id: 1, ...parsed.data }, { onConflict: "id" });
 
   if (error) {
-    redirect(`/admin/identidade?erro=${encodeURIComponent("Não foi possível salvar.")}`);
+    redirect(
+      `/admin/identidade?erro=${encodeURIComponent("Não foi possível salvar.")}`
+    );
   }
 
-  revalidateAllPublicPaths();
+  await recordAudit(supabase, admin, "update", "site_settings", "1");
+  await revalidateAllPublicPaths();
   revalidatePath("/admin/identidade");
   redirect("/admin/identidade?salvo=1");
 }
 
 export async function saveContentSectionAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin", "editor"]);
 
   const parsed = contentSectionUpdateSchema.safeParse({
     id: formData.get("id"),
@@ -141,17 +145,20 @@ export async function saveContentSectionAction(formData: FormData) {
     .eq("id", id);
 
   if (error) {
-    redirect(`${redirectTo}?erro=${encodeURIComponent("Falha ao atualizar seção.")}`);
+    redirect(
+      `${redirectTo}?erro=${encodeURIComponent("Falha ao atualizar seção.")}`
+    );
   }
 
-  revalidateAllPublicPaths();
+  await recordAudit(supabase, admin, "update", "content_section", id);
+  await revalidateAllPublicPaths();
   revalidatePath(redirectTo);
   redirect(`${redirectTo}?salvo=1`);
 }
 
 export async function upsertBookAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin", "editor"]);
 
   const parsed = bookUpsertSchema.safeParse({
     id: formData.get("id") ?? "",
@@ -209,7 +216,7 @@ export async function upsertBookAction(formData: FormData) {
   if (!supabase) redirect("/admin/login");
 
   const { id, internal_notes, ...rawBookFields } = parsed.data;
-  const bookFields = {
+  const payload = {
     slug: rawBookFields.slug,
     title: rawBookFields.title,
     subtitle: rawBookFields.subtitle,
@@ -230,10 +237,6 @@ export async function upsertBookAction(formData: FormData) {
     is_published: rawBookFields.is_published,
     is_archived: rawBookFields.is_archived,
     sort_order: rawBookFields.sort_order,
-  };
-
-  const payload = {
-    ...bookFields,
     required_query_params: requiredQueryParams,
   };
 
@@ -241,7 +244,9 @@ export async function upsertBookAction(formData: FormData) {
   if (id) {
     const { error } = await supabase.from("books").update(payload).eq("id", id);
     if (error) {
-      redirect(`/admin/livros?erro=${encodeURIComponent("Não foi possível atualizar o livro.")}`);
+      redirect(
+        `/admin/livros?erro=${encodeURIComponent("Não foi possível atualizar o livro.")}`
+      );
     }
   } else {
     const { data, error } = await supabase
@@ -250,7 +255,9 @@ export async function upsertBookAction(formData: FormData) {
       .select("id")
       .single();
     if (error || !data) {
-      redirect(`/admin/livros?erro=${encodeURIComponent("Não foi possível criar o livro.")}`);
+      redirect(
+        `/admin/livros?erro=${encodeURIComponent("Não foi possível criar o livro.")}`
+      );
     }
     savedId = data.id;
   }
@@ -264,9 +271,10 @@ export async function upsertBookAction(formData: FormData) {
       },
       { onConflict: "entity_type,entity_id" }
     );
+    await recordAudit(supabase, admin, id ? "update" : "create", "book", savedId);
   }
 
-  revalidateAllPublicPaths();
+  await revalidateAllPublicPaths();
   revalidatePath(`/livros/${parsed.data.slug}`);
   revalidatePath("/admin/livros");
   redirect("/admin/livros?salvo=1");
@@ -274,11 +282,17 @@ export async function upsertBookAction(formData: FormData) {
 
 export async function upsertMentorshipAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin", "editor"]);
+
+  const rawKind = String(formData.get("mentorship_kind") ?? "livro");
+  const rawBookId =
+    rawKind === "geral" ? "" : String(formData.get("book_id") ?? "");
 
   const parsed = mentorshipUpsertSchema.safeParse({
     id: formData.get("id") ?? "",
-    book_id: formData.get("book_id"),
+    mentorship_kind: rawKind,
+    book_id: rawBookId,
+    focus_area: formData.get("focus_area") ?? "",
     slug: formData.get("slug"),
     title: formData.get("title"),
     summary: formData.get("summary"),
@@ -311,9 +325,14 @@ export async function upsertMentorshipAction(formData: FormData) {
   const { id, internal_notes, ...fields } = parsed.data;
   let savedId = id;
   if (id) {
-    const { error } = await supabase.from("mentorships").update(fields).eq("id", id);
+    const { error } = await supabase
+      .from("mentorships")
+      .update(fields)
+      .eq("id", id);
     if (error) {
-      redirect(`/admin/mentorias?erro=${encodeURIComponent("Falha ao atualizar mentoria.")}`);
+      redirect(
+        `/admin/mentorias?erro=${encodeURIComponent("Falha ao atualizar mentoria.")}`
+      );
     }
   } else {
     const { data, error } = await supabase
@@ -322,7 +341,9 @@ export async function upsertMentorshipAction(formData: FormData) {
       .select("id")
       .single();
     if (error || !data) {
-      redirect(`/admin/mentorias?erro=${encodeURIComponent("Falha ao criar mentoria.")}`);
+      redirect(
+        `/admin/mentorias?erro=${encodeURIComponent("Falha ao criar mentoria.")}`
+      );
     }
     savedId = data.id;
   }
@@ -336,9 +357,16 @@ export async function upsertMentorshipAction(formData: FormData) {
       },
       { onConflict: "entity_type,entity_id" }
     );
+    await recordAudit(
+      supabase,
+      admin,
+      id ? "update" : "create",
+      "mentorship",
+      savedId
+    );
   }
 
-  revalidateAllPublicPaths();
+  await revalidateAllPublicPaths();
   revalidatePath(`/mentorias/${parsed.data.slug}`);
   revalidatePath("/admin/mentorias");
   redirect("/admin/mentorias?salvo=1");
@@ -346,14 +374,17 @@ export async function upsertMentorshipAction(formData: FormData) {
 
 export async function upsertEventAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin", "editor"]);
 
   const parsed = eventUpsertSchema.safeParse({
     id: formData.get("id") ?? "",
     slug: formData.get("slug"),
     title: formData.get("title"),
     description: formData.get("description"),
+    event_type: formData.get("event_type") ?? "encontro",
     audience_type: formData.get("audience_type"),
+    pillar_id: formData.get("pillar_id") ?? "",
+    program_area_id: formData.get("program_area_id") ?? "",
     organizer: formData.get("organizer"),
     guests: formData.get("guests") ?? "",
     delivery_format: formData.get("delivery_format") ?? "",
@@ -389,7 +420,9 @@ export async function upsertEventAction(formData: FormData) {
   if (id) {
     const { error } = await supabase.from("events").update(fields).eq("id", id);
     if (error) {
-      redirect(`/admin/eventos?erro=${encodeURIComponent("Falha ao atualizar evento.")}`);
+      redirect(
+        `/admin/eventos?erro=${encodeURIComponent("Falha ao atualizar evento.")}`
+      );
     }
   } else {
     const { data, error } = await supabase
@@ -398,7 +431,9 @@ export async function upsertEventAction(formData: FormData) {
       .select("id")
       .single();
     if (error || !data) {
-      redirect(`/admin/eventos?erro=${encodeURIComponent("Falha ao criar evento.")}`);
+      redirect(
+        `/admin/eventos?erro=${encodeURIComponent("Falha ao criar evento.")}`
+      );
     }
     savedId = data.id;
   }
@@ -412,9 +447,10 @@ export async function upsertEventAction(formData: FormData) {
       },
       { onConflict: "entity_type,entity_id" }
     );
+    await recordAudit(supabase, admin, id ? "update" : "create", "event", savedId);
   }
 
-  revalidateAllPublicPaths();
+  await revalidateAllPublicPaths();
   revalidatePath(`/eventos/${parsed.data.slug}`);
   revalidatePath("/admin/eventos");
   redirect("/admin/eventos?salvo=1");
@@ -422,13 +458,17 @@ export async function upsertEventAction(formData: FormData) {
 
 export async function upsertProjectAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin", "editor"]);
 
   const parsed = projectUpsertSchema.safeParse({
     id: formData.get("id") ?? "",
     slug: formData.get("slug"),
     title: formData.get("title"),
     category: formData.get("category"),
+    pillar_id: formData.get("pillar_id") ?? "",
+    program_area_id: formData.get("program_area_id") ?? "",
+    locality: formData.get("locality") ?? "",
+    responsible: formData.get("responsible") ?? "",
     summary: formData.get("summary"),
     content: formData.get("content") ?? "",
     participants: formData.get("participants") ?? "",
@@ -458,9 +498,14 @@ export async function upsertProjectAction(formData: FormData) {
   const { id, internal_notes, ...fields } = parsed.data;
   let savedId = id;
   if (id) {
-    const { error } = await supabase.from("projects").update(fields).eq("id", id);
+    const { error } = await supabase
+      .from("projects")
+      .update(fields)
+      .eq("id", id);
     if (error) {
-      redirect(`/admin/projetos?erro=${encodeURIComponent("Falha ao atualizar projeto.")}`);
+      redirect(
+        `/admin/projetos?erro=${encodeURIComponent("Falha ao atualizar projeto.")}`
+      );
     }
   } else {
     const { data, error } = await supabase
@@ -469,7 +514,9 @@ export async function upsertProjectAction(formData: FormData) {
       .select("id")
       .single();
     if (error || !data) {
-      redirect(`/admin/projetos?erro=${encodeURIComponent("Falha ao criar projeto.")}`);
+      redirect(
+        `/admin/projetos?erro=${encodeURIComponent("Falha ao criar projeto.")}`
+      );
     }
     savedId = data.id;
   }
@@ -483,9 +530,16 @@ export async function upsertProjectAction(formData: FormData) {
       },
       { onConflict: "entity_type,entity_id" }
     );
+    await recordAudit(
+      supabase,
+      admin,
+      id ? "update" : "create",
+      "project",
+      savedId
+    );
   }
 
-  revalidateAllPublicPaths();
+  await revalidateAllPublicPaths();
   revalidatePath(`/projetos/${parsed.data.slug}`);
   revalidatePath("/admin/projetos");
   redirect("/admin/projetos?salvo=1");
@@ -493,7 +547,7 @@ export async function upsertProjectAction(formData: FormData) {
 
 export async function updateInquiryAdminAction(formData: FormData) {
   await assertTrustedActionOrigin();
-  await requireAdminOrRedirect();
+  const admin = await requireRoleOrRedirect(["owner", "admin"]);
 
   const parsed = inquiryAdminUpdateSchema.safeParse({
     id: formData.get("id"),
@@ -520,6 +574,7 @@ export async function updateInquiryAdminAction(formData: FormData) {
     redirect("/admin/contatos?erro=Falha%20ao%20atualizar%20contato");
   }
 
+  await recordAudit(supabase, admin, "update", "inquiry", parsed.data.id);
   revalidatePath("/admin/contatos");
   revalidatePath("/admin");
   redirect("/admin/contatos?salvo=1");

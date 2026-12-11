@@ -1,12 +1,25 @@
 import { redirect } from "next/navigation";
 import { isSupabasePublicConfigured } from "../env";
 import { createSupabaseServerClient } from "../supabase/server";
+import type { AdminRole } from "../types/domain";
+
+export interface AdminIdentity {
+  userId: string;
+  email: string;
+  role: AdminRole;
+}
 
 export interface AdminSessionResult {
   status: "unconfigured" | "unauthenticated" | "forbidden" | "authorized";
   userId?: string;
   email?: string;
-  role?: "admin" | "owner";
+  role?: AdminRole;
+}
+
+function normalizeRole(value: unknown): AdminRole {
+  if (value === "owner") return "owner";
+  if (value === "editor") return "editor";
+  return "admin";
 }
 
 /**
@@ -50,15 +63,11 @@ export async function getAdminSession(): Promise<AdminSessionResult> {
     status: "authorized",
     userId: adminRow.user_id,
     email: adminRow.email,
-    role: adminRow.role === "owner" ? "owner" : "admin",
+    role: normalizeRole(adminRow.role),
   };
 }
 
-export async function requireAdminOrRedirect(): Promise<{
-  userId: string;
-  email: string;
-  role: "admin" | "owner";
-}> {
+export async function requireAdminOrRedirect(): Promise<AdminIdentity> {
   const session = await getAdminSession();
   if (session.status === "unconfigured" || session.status === "unauthenticated") {
     redirect("/admin/login");
@@ -73,15 +82,30 @@ export async function requireAdminOrRedirect(): Promise<{
   };
 }
 
-export async function requireAdminApi() {
+export async function requireRoleOrRedirect(
+  allowedRoles: readonly AdminRole[]
+): Promise<AdminIdentity> {
+  const admin = await requireAdminOrRedirect();
+  if (!allowedRoles.includes(admin.role)) {
+    redirect("/admin?erro=permissao_insuficiente");
+  }
+  return admin;
+}
+
+export async function requireAdminApi(
+  allowedRoles: readonly AdminRole[] = ["owner", "admin", "editor"]
+) {
   const session = await getAdminSession();
   if (session.status !== "authorized") {
     return { ok: false as const, status: session.status };
+  }
+  if (!session.role || !allowedRoles.includes(session.role)) {
+    return { ok: false as const, status: "forbidden" as const };
   }
   return {
     ok: true as const,
     userId: session.userId!,
     email: session.email!,
-    role: session.role!,
+    role: session.role,
   };
 }
