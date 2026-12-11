@@ -1,11 +1,37 @@
+export type AdminRole = "owner" | "admin" | "editor";
+
 export type SimoneRole = "autora" | "coautora" | "organizadora" | "participante";
 
 export type BookEditorialStatus =
   | "disponivel"
   | "apresentacao_editorial"
-  | "em_preparacao";
+  | "em_preparacao"
+  | "proposto";
 
 export type MentorshipOfferStatus = "interesse" | "aberta" | "encerrada";
+export type MentorshipKind = "livro" | "geral";
+export type MentorshipFocusArea =
+  | "pessoal"
+  | "profissional"
+  | "empreendedorismo"
+  | "posicionamento"
+  | "autoconhecimento";
+
+export type PlatformStatus =
+  | "ideia"
+  | "planejamento"
+  | "aberto"
+  | "em_andamento"
+  | "concluido"
+  | "arquivado";
+
+export type PillarIconKey =
+  | "balanca"
+  | "conexao"
+  | "vitrine"
+  | "estrela"
+  | "broto"
+  | "maos";
 
 export type ProjectCategory =
   | "coautoria"
@@ -14,29 +40,80 @@ export type ProjectCategory =
   | "consulta"
   | "iniciativa";
 
-export type ProjectState =
-  | "em_planejamento"
-  | "captando_interesse"
-  | "ativo"
-  | "concluido";
+export type ProjectState = PlatformStatus;
 
-export type EventAudienceType = "mulheres" | "casais" | "geral";
+export type EventType =
+  | "encontro"
+  | "palestra"
+  | "roda_de_conversa"
+  | "networking"
+  | "lancamento"
+  | "feira"
+  | "acao_social"
+  | "outro";
+
+export type EventAudienceType =
+  | "mulheres"
+  | "casais"
+  | "geral"
+  | "empreendedores"
+  | "estudantes"
+  | "profissionais";
+
 export type EventDeliveryFormat = "presencial" | "online" | "hibrido";
 export type EventStatus = "planejamento" | "confirmado" | "encerrado" | "cancelado";
 export type EventParticipationMode = "interesse" | "inscricao_externa" | "informativo";
 
+export type OpportunityKind =
+  | "negocio"
+  | "feira"
+  | "exposicao"
+  | "colaboracao"
+  | "outro";
+
+export type ModerationStatus =
+  | "em_triagem"
+  | "aprovada"
+  | "recusada"
+  | "encerrada";
+
+export type PartnershipType =
+  | "ensino"
+  | "juridico"
+  | "saude"
+  | "psicologia"
+  | "empreendedorismo"
+  | "editora"
+  | "patrocinio"
+  | "organizacao_social"
+  | "outro";
+
+export type RoadmapStatus = "rascunho" | "aprovado" | "em_andamento" | "concluido";
+
 export type InquiryCategory =
   | "geral"
+  | "participacao"
+  | "encontro"
   | "livro"
   | "mentoria"
+  | "mentoria_geral"
   | "palestra"
+  | "coautoria"
+  | "voluntariado"
+  | "parceria"
+  | "empreendedorismo"
+  | "iniciativa"
   | "evento_mulheres"
   | "evento_casais"
-  | "coautoria"
-  | "parceria"
   | "consulta";
 
-export type InquiryStatus = "novo" | "em_conversa" | "concluido";
+export type InquiryStatus =
+  | "novo"
+  | "em_conversa"
+  | "proposta_enviada"
+  | "confirmado"
+  | "concluido"
+  | "encerrado";
 
 export type EmailNotificationStatus =
   | "not_configured"
@@ -82,6 +159,113 @@ export interface ContentSectionRecord {
   updated_at: string;
 }
 
+export interface PillarRecord {
+  id: string;
+  slug: string;
+  title: string;
+  short_description: string;
+  body: string;
+  icon_key: PillarIconKey;
+  image_url: string | null;
+  image_alt: string | null;
+  disclaimer: string | null;
+  sort_order: number;
+  is_published: boolean;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProgramAreaRecord {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  body: string;
+  href: string;
+  status: PlatformStatus;
+  sort_order: number;
+  is_published: boolean;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SocialActionRecord {
+  id: string;
+  slug: string;
+  title: string;
+  objective: string;
+  audience: string | null;
+  location: string | null;
+  confirmed_partners: string | null;
+  stage: PlatformStatus;
+  participation_ways: string;
+  documented_results: string | null;
+  pillar_id: string | null;
+  image_url: string | null;
+  image_alt: string | null;
+  sort_order: number;
+  is_published: boolean;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OpportunityRecord {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  kind: OpportunityKind;
+  pillar_id: string | null;
+  external_url: string | null;
+  moderation_status: ModerationStatus;
+  source_inquiry_id: string | null;
+  sort_order: number;
+  is_published: boolean;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PartnerRecord {
+  id: string;
+  name: string;
+  category: PartnershipType;
+  website_url: string | null;
+  logo_url: string | null;
+  description: string;
+  is_confirmed: boolean;
+  sort_order: number;
+  is_published: boolean;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoadmapMilestoneRecord {
+  id: string;
+  phase_order: number;
+  title: string;
+  description: string;
+  period_label: string;
+  status: RoadmapStatus;
+  is_public: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  actor_id: string | null;
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  created_at: string;
+}
+
 export interface BookRecord {
   id: string;
   slug: string;
@@ -112,7 +296,9 @@ export interface BookRecord {
 
 export interface MentorshipRecord {
   id: string;
-  book_id: string;
+  book_id: string | null;
+  mentorship_kind: MentorshipKind;
+  focus_area: MentorshipFocusArea | null;
   slug: string;
   title: string;
   summary: string;
@@ -137,6 +323,10 @@ export interface ProjectRecord {
   slug: string;
   title: string;
   category: ProjectCategory;
+  pillar_id?: string | null;
+  program_area_id?: string | null;
+  locality?: string | null;
+  responsible?: string | null;
   summary: string;
   content: string;
   participants: string | null;
@@ -159,7 +349,10 @@ export interface EventRecord {
   slug: string;
   title: string;
   description: string;
+  event_type?: EventType;
   audience_type: EventAudienceType;
+  pillar_id?: string | null;
+  program_area_id?: string | null;
   organizer: string;
   guests: string | null;
   delivery_format: EventDeliveryFormat | null;
@@ -198,7 +391,19 @@ export interface MediaAssetRecord {
 
 export interface EditorialNoteRecord {
   id: string;
-  entity_type: "site" | "book" | "mentorship" | "project" | "event" | "section";
+  entity_type:
+    | "site"
+    | "book"
+    | "mentorship"
+    | "project"
+    | "event"
+    | "section"
+    | "pillar"
+    | "program_area"
+    | "social_action"
+    | "opportunity"
+    | "partner"
+    | "roadmap";
   entity_id: string;
   internal_notes: string;
   pending_items: string[];
@@ -214,12 +419,14 @@ export interface InquiryRecord {
   whatsapp: string | null;
   message: string | null;
   organization: string | null;
+  partnership_type: PartnershipType | null;
   city: string | null;
   preferred_date_text: string | null;
   book_id: string | null;
   mentorship_id: string | null;
   project_id: string | null;
   event_id: string | null;
+  social_action_id: string | null;
   source_path: string;
   cta_origin: string | null;
   utm_source: string | null;
@@ -235,20 +442,88 @@ export interface InquiryRecord {
   updated_at: string;
 }
 
+export const INQUIRY_PUBLIC_CATEGORIES: InquiryCategory[] = [
+  "geral",
+  "participacao",
+  "encontro",
+  "livro",
+  "mentoria",
+  "mentoria_geral",
+  "palestra",
+  "coautoria",
+  "voluntariado",
+  "parceria",
+  "empreendedorismo",
+  "iniciativa",
+];
+
 export const INQUIRY_CATEGORY_LABELS: Record<InquiryCategory, string> = {
   geral: "Contato geral",
+  participacao: "Quero fazer parte",
+  encontro: "Participação em encontros",
   livro: "Sobre um livro",
-  mentoria: "Interesse em mentoria",
-  palestra: "Convite para palestra",
-  evento_mulheres: "Encontros para mulheres",
-  evento_casais: "Eventos para casais",
-  coautoria: "Projetos de coautoria",
-  parceria: "Parcerias",
-  consulta: "Consultas",
+  mentoria: "Interesse em mentoria de livro",
+  mentoria_geral: "Interesse em mentorias de desenvolvimento",
+  palestra: "Propor palestra",
+  coautoria: "Participar de coautoria",
+  voluntariado: "Voluntariado em ações sociais",
+  parceria: "Parceria institucional ou patrocínio",
+  empreendedorismo: "Indicar oportunidade de empreendedorismo",
+  iniciativa: "Propor uma iniciativa",
+  evento_mulheres: "Encontros para mulheres (legado)",
+  evento_casais: "Eventos para casais (legado)",
+  consulta: "Consultas (legado)",
 };
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   novo: "Novo",
   em_conversa: "Em conversa",
+  proposta_enviada: "Proposta enviada",
+  confirmado: "Confirmado",
   concluido: "Concluído",
+  encerrado: "Encerrado",
+};
+
+export const PARTNERSHIP_TYPE_LABELS: Record<PartnershipType, string> = {
+  ensino: "Instituição de ensino",
+  juridico: "Área jurídica e educação cidadã",
+  saude: "Saúde e bem-estar",
+  psicologia: "Psicologia e desenvolvimento humano",
+  empreendedorismo: "Empreendedorismo e negócios",
+  editora: "Editoras e livrarias",
+  patrocinio: "Empresa patrocinadora",
+  organizacao_social: "Organização social ou comunitária",
+  outro: "Outro tipo de colaboração",
+};
+
+export const PLATFORM_STATUS_LABELS: Record<PlatformStatus, string> = {
+  ideia: "Ideia",
+  planejamento: "Em planejamento",
+  aberto: "Aberto à participação",
+  em_andamento: "Em andamento",
+  concluido: "Concluído",
+  arquivado: "Arquivado",
+};
+
+export const OPPORTUNITY_KIND_LABELS: Record<OpportunityKind, string> = {
+  negocio: "Pequeno negócio",
+  feira: "Feira",
+  exposicao: "Exposição",
+  colaboracao: "Colaboração",
+  outro: "Outra oportunidade",
+};
+
+export const MODERATION_STATUS_LABELS: Record<ModerationStatus, string> = {
+  em_triagem: "Em triagem",
+  aprovada: "Aprovada",
+  recusada: "Recusada",
+  encerrada: "Encerrada",
+};
+
+export const MENTORSHIP_FOCUS_LABELS: Record<MentorshipFocusArea, string> = {
+  pessoal: "Desenvolvimento pessoal",
+  profissional: "Desenvolvimento profissional",
+  empreendedorismo: "Empreendedorismo",
+  posicionamento: "Posicionamento",
+  autoconhecimento: "Autoconhecimento",
 };

@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import {
   APPROVED_BOOKS,
   APPROVED_CONTENT_SECTIONS,
+  APPROVED_PILLARS,
+  APPROVED_PROGRAM_AREAS,
   APPROVED_SITE_SETTINGS,
 } from "../src/lib/content/approved-seed.ts";
 import {
@@ -9,6 +11,7 @@ import {
   DRAFT_EVENTS_SEED,
   DRAFT_MENTORSHIPS_SEED,
   DRAFT_PROJECTS_SEED,
+  DRAFT_ROADMAP_SEED,
   INITIAL_EDITORIAL_NOTES_SEED,
 } from "../src/lib/content/admin-drafts-seed.ts";
 
@@ -27,12 +30,22 @@ const supabase = createClient(supabaseUrl, secretKey, {
 });
 
 async function run() {
-  console.log("Iniciando seed idempotente de Conexão que Muda Vidas...");
+  console.log("Iniciando seed idempotente de Conexão que Muda Vidas (Plataforma 2.0)...");
 
   const { error: settingsError } = await supabase
     .from("site_settings")
     .upsert(APPROVED_SITE_SETTINGS, { onConflict: "id" });
   if (settingsError) throw settingsError;
+
+  const { error: pillarsError } = await supabase
+    .from("pillars")
+    .upsert(APPROVED_PILLARS, { onConflict: "slug" });
+  if (pillarsError) throw pillarsError;
+
+  const { error: areasError } = await supabase
+    .from("program_areas")
+    .upsert(APPROVED_PROGRAM_AREAS, { onConflict: "slug" });
+  if (areasError) throw areasError;
 
   const { error: sectionsError } = await supabase
     .from("content_sections")
@@ -59,6 +72,11 @@ async function run() {
     .from("projects")
     .upsert(DRAFT_PROJECTS_SEED, { onConflict: "slug" });
   if (projectsError) throw projectsError;
+
+  const { error: roadmapError } = await supabase
+    .from("roadmap_milestones")
+    .upsert(DRAFT_ROADMAP_SEED, { onConflict: "id" });
+  if (roadmapError) throw roadmapError;
 
   const { error: notesError } = await supabase
     .from("editorial_notes")
@@ -93,7 +111,9 @@ async function run() {
     }
   }
 
-  console.log("Seed concluído com sucesso (conteúdo público aprovado + rascunhos privados).");
+  console.log(
+    "Seed 2.0 concluído com sucesso (pilares, frentes, livros, seções aprovadas e rascunhos privados)."
+  );
 }
 
 run().catch((err) => {

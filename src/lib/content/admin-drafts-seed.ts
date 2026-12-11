@@ -4,50 +4,23 @@ import type {
   EventRecord,
   MentorshipRecord,
   ProjectRecord,
-} from "../types/domain";
+  RoadmapMilestoneRecord,
+} from "../types/domain.ts";
 
 /**
- * Rascunhos administrativos e notas internas privadas.
+ * Rascunhos administrativos, roteiro estratégico interno e notas privadas.
  * IMPORTANTE: Estes registros NUNCA devem ser importados ou exibidos em rotas públicas
  * sem autenticação administrativa. São usados somente em `scripts/seed.mjs` e no painel `/admin`.
  */
 
-export const DRAFT_BOOKS_SEED: BookRecord[] = [
-  {
-    id: "11111111-1111-4111-8111-111111111104",
-    slug: "novo-projeto-coautoria-simone",
-    title: "Novo livro de coautoria (título em definição)",
-    subtitle: "Projeto coletivo organizado por Simone Rodrigues",
-    author_credits: "Organização de Simone Rodrigues · Coautoras convidadas",
-    simone_role: "organizadora",
-    editorial_coordinator: "Simone Rodrigues",
-    publisher: null,
-    asin: null,
-    short_description:
-      "Rascunho interno do novo livro de coautoria organizado pela cliente. Manter despublicado até definição de título, editora e condições.",
-    full_description:
-      "Rascunho administrativo reservado para o projeto de livro coletivo organizado por Simone Rodrigues.",
-    cover_image_url: null,
-    cover_alt: "Rascunho sem capa definida",
-    media_asset_id: null,
-    purchase_url: null,
-    purchase_label: null,
-    required_query_params: {},
-    editorial_status: "em_preparacao",
-    mentorship_teaser: "",
-    is_featured: false,
-    is_published: false,
-    is_archived: false,
-    sort_order: 4,
-    created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
-  },
-];
+export const DRAFT_BOOKS_SEED: BookRecord[] = [];
 
 export const DRAFT_MENTORSHIPS_SEED: MentorshipRecord[] = [
   {
     id: "33333333-3333-4333-8333-333333333301",
     book_id: "11111111-1111-4111-8111-111111111101",
+    mentorship_kind: "livro",
+    focus_area: "autoconhecimento",
     slug: "mentoria-da-dor-a-sua-maior-forca",
     title: "Mentoria ligada a Da Dor a Sua Maior Força (rascunho)",
     summary:
@@ -65,11 +38,13 @@ export const DRAFT_MENTORSHIPS_SEED: MentorshipRecord[] = [
     is_archived: false,
     sort_order: 1,
     created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
   {
     id: "33333333-3333-4333-8333-333333333302",
     book_id: "11111111-1111-4111-8111-111111111102",
+    mentorship_kind: "livro",
+    focus_area: "posicionamento",
     slug: "mentoria-ela-infinito-movimento-volume-2",
     title: "Mentoria ligada a ELA — Volume 2 (rascunho)",
     summary:
@@ -87,11 +62,13 @@ export const DRAFT_MENTORSHIPS_SEED: MentorshipRecord[] = [
     is_archived: false,
     sort_order: 2,
     created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
   {
     id: "33333333-3333-4333-8333-333333333303",
     book_id: "11111111-1111-4111-8111-111111111103",
+    mentorship_kind: "livro",
+    focus_area: "pessoal",
     slug: "mentoria-inquebraveis",
     title: "Mentoria ligada a Inquebráveis (rascunho)",
     summary: "Rascunho interno da mentoria vinculada ao projeto Inquebráveis.",
@@ -108,7 +85,7 @@ export const DRAFT_MENTORSHIPS_SEED: MentorshipRecord[] = [
     is_archived: false,
     sort_order: 3,
     created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
 ];
 
@@ -119,8 +96,11 @@ export const DRAFT_EVENTS_SEED: EventRecord[] = [
     title: "Encontro para Mulheres (em planejamento)",
     description:
       "Rascunho interno para cadastro de data, formato e local do próximo encontro para mulheres.",
+    event_type: "encontro",
     audience_type: "mulheres",
-    organizer: "Conexão que Muda Vidas · Com Simone Rodrigues",
+    pillar_id: "77777777-7777-4777-8777-777777777702",
+    program_area_id: "88888888-8888-4888-8888-888888888801",
+    organizer: "Conexão que Muda Vidas · Idealização Simone Rodrigues",
     guests: null,
     delivery_format: null,
     venue: null,
@@ -138,7 +118,7 @@ export const DRAFT_EVENTS_SEED: EventRecord[] = [
     is_archived: false,
     sort_order: 1,
     created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
   {
     id: "44444444-4444-4444-8444-444444444402",
@@ -146,7 +126,10 @@ export const DRAFT_EVENTS_SEED: EventRecord[] = [
     title: "Encontro para Casais com casal convidado (em planejamento)",
     description:
       "Rascunho interno da frente de casais realizada com participação de casal parceiro convidado.",
+    event_type: "encontro",
     audience_type: "casais",
+    pillar_id: "77777777-7777-4777-8777-777777777702",
+    program_area_id: "88888888-8888-4888-8888-888888888801",
     organizer: "Conexão que Muda Vidas",
     guests: "Casal convidado (nomes e apresentação pendentes de confirmação)",
     delivery_format: null,
@@ -165,7 +148,7 @@ export const DRAFT_EVENTS_SEED: EventRecord[] = [
     is_archived: false,
     sort_order: 2,
     created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
 ];
 
@@ -175,23 +158,103 @@ export const DRAFT_PROJECTS_SEED: ProjectRecord[] = [
     slug: "coautoria-coletiva-em-definicao",
     title: "Projeto coletivo de coautoria (rascunho)",
     category: "coautoria",
+    pillar_id: "77777777-7777-4777-8777-777777777704",
+    program_area_id: "88888888-8888-4888-8888-888888888803",
+    locality: null,
+    responsible: "Simone Rodrigues (em definição)",
     summary:
-      "Rascunho administrativo para o projeto de escrita coletiva organizado por Simone Rodrigues.",
+      "Rascunho administrativo para o projeto de escrita coletiva idealizado por Simone Rodrigues.",
     content:
-      "Aguardando confirmação de título oficial, cronograma, condições e diretrizes editoriais.",
-    participants: "Simone Rodrigues e coautoras convidadas",
-    project_state: "em_planejamento",
+      "Aguardando confirmação de cronograma, editora, condições e diretrizes editoriais.",
+    participants: "Coautores convidados (em definição)",
+    project_state: "planejamento",
     image_url: null,
     image_alt: null,
     media_asset_id: null,
-    cta_label: "Tenho interesse em participar",
+    cta_label: "Manifestar interesse",
     cta_url: "/coautoria",
     is_featured: false,
     is_published: false,
     is_archived: false,
     sort_order: 1,
     created_at: "2026-12-10T12:00:00.000Z",
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
+  },
+];
+
+// Roteiro estratégico sugerido de 6 meses — estritamente privado até aprovação explícita no painel
+export const DRAFT_ROADMAP_SEED: RoadmapMilestoneRecord[] = [
+  {
+    id: "99999999-1111-4111-8111-999999999901",
+    phase_order: 1,
+    title: "Fundação",
+    description:
+      "Consolidação da identidade institucional, posicionamento, estudo de modelo jurídico e estruturação inicial dos canais.",
+    period_label: "Mês 1",
+    status: "rascunho",
+    is_public: false,
+    created_at: "2026-12-11T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
+  },
+  {
+    id: "99999999-1111-4111-8111-999999999902",
+    phase_order: 2,
+    title: "Conexões e parcerias",
+    description:
+      "Mapeamento e aproximação com instituições de ensino, profissionais, empreendedores e organizações comunitárias.",
+    period_label: "Mês 2",
+    status: "rascunho",
+    is_public: false,
+    created_at: "2026-12-11T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
+  },
+  {
+    id: "99999999-1111-4111-8111-999999999903",
+    phase_order: 3,
+    title: "Primeiro encontro",
+    description:
+      "Planejamento e realização do primeiro encontro oficial da iniciativa com agenda, local e convidados confirmados.",
+    period_label: "Mês 3",
+    status: "rascunho",
+    is_public: false,
+    created_at: "2026-12-11T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
+  },
+  {
+    id: "99999999-1111-4111-8111-999999999904",
+    phase_order: 4,
+    title: "Desenvolvimento, mentorias e cidadania",
+    description:
+      "Estruturação das trilhas de mentoria e ações educativas voltadas a direitos, cidadania e empreendedorismo.",
+    period_label: "Mês 4",
+    status: "rascunho",
+    is_public: false,
+    created_at: "2026-12-11T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
+  },
+  {
+    id: "99999999-1111-4111-8111-999999999905",
+    phase_order: 5,
+    title: "Literatura e coautores",
+    description:
+      "Avanço editorial do livro coletivo Conexão que Muda Vidas, curadoria de interessados e definição de cronograma.",
+    period_label: "Mês 5",
+    status: "rascunho",
+    is_public: false,
+    created_at: "2026-12-11T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
+  },
+  {
+    id: "99999999-1111-4111-8111-999999999906",
+    phase_order: 6,
+    title: "Expansão e avaliação",
+    description:
+      "Revisão dos aprendizados dos primeiros meses, documentação de ações realizadas e planejamento de expansão.",
+    period_label: "Mês 6",
+    status: "rascunho",
+    is_public: false,
+    created_at: "2026-12-11T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
 ];
 
@@ -201,40 +264,38 @@ export const INITIAL_EDITORIAL_NOTES_SEED: EditorialNoteRecord[] = [
     entity_type: "site",
     entity_id: "global",
     internal_notes:
-      "Validar grafia definitiva do nome da marca (singular vs plural), domínio definitivo, foto real autorizada de Simone, biografia aprovada, WhatsApp internacional oficial, redes sociais e escopo detalhado das abas Parcerias e Consultas.",
+      "Pendências institucionais: confirmar domínio final, autorização formal de uso das fotos (inclusive participantes visíveis na foto do encontro), biografia aprovada de Simone, contatos/redes oficiais e escolha futura da modalidade jurídica (movimento independente, instituto, empresa ou modelo híbrido).",
     pending_items: [
-      "Validar nome definitivo da marca (Conexão que Muda Vidas) e domínio real",
-      "Enviar foto real autorizada e biografia aprovada de Simone Rodrigues",
-      "Informar WhatsApp internacional, e-mail de contato e links reais das redes sociais",
-      "Definir escopo comercial das mentorias por livro",
-      "Definir escopo editorial de Parcerias e Consultas",
-      "Confirmar temas de palestras, agenda de eventos e dados do casal convidado",
+      "Validar domínio definitivo da marca Conexão que Muda Vidas",
+      "Confirmar autorização de uso de imagem de Simone e participantes visíveis na foto do encontro",
+      "Informar WhatsApp internacional, e-mail público e redes sociais oficiais",
+      "Definir formato, calendário e condições comerciais das mentorias",
+      "Aprovar política de coautoria e marcos do plano estratégico antes de publicar",
     ],
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
   {
     id: "66666666-6666-4666-8666-666666666602",
     entity_type: "book",
     entity_id: "11111111-1111-4111-8111-111111111103",
     internal_notes:
-      "Inquebráveis: capa oficial isolada pendente de envio pela cliente (não recriar arte artificialmente). Confirmar papel editorial completo, demais créditos, editora, lançamento e eventual link comercial. Nota interna: possível lançamento em Portugal foi mencionado apenas como intenção de grupo parceiro — não publicar como evento confirmado.",
+      "Inquebráveis: capa oficial isolada pendente de envio (não recriar arte artificialmente). Confirmar ficha editorial completa, papel de Simone, demais créditos e eventual link comercial.",
     pending_items: [
       "Receber arquivo original da capa de Inquebráveis em alta resolução",
       "Confirmar ficha editorial completa, créditos e eventual link de compra",
-      "Manter intenção de lançamento em Portugal apenas em notas internas até confirmação oficial",
     ],
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
   {
     id: "66666666-6666-4666-8666-666666666603",
     entity_type: "book",
     entity_id: "11111111-1111-4111-8111-111111111104",
     internal_notes:
-      "Novo projeto de coautoria organizado por Simone: manter em rascunho até aprovação do título, prazos, condições e materiais oficiais. Expressões informais dos áudios ('este ano', 'até novembro') não devem virar datas públicas.",
+      "Livro coletivo Conexão que Muda Vidas: manter em status proposto sem link comercial até aprovação de editora, contrato, capa e cronograma oficial.",
     pending_items: [
-      "Definir título oficial e diretrizes de participação",
-      "Aprovar texto e imagem antes de publicar",
+      "Confirmar editora, capa e diretrizes oficiais de coautoria",
+      "Definir cronograma editorial antes de alterar o status",
     ],
-    updated_at: "2026-12-10T12:00:00.000Z",
+    updated_at: "2026-12-11T12:00:00.000Z",
   },
 ];

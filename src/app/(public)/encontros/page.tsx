@@ -18,14 +18,17 @@ export const metadata: Metadata = {
 };
 
 const AUDIENCE_LABELS = {
-  mulheres: "Encontros para mulheres",
-  casais: "Eventos para casais",
-  geral: "Encontro aberto",
+  mulheres: "Mulheres",
+  casais: "Casais",
+  geral: "Público geral",
+  empreendedores: "Empreendedores",
+  estudantes: "Estudantes",
+  profissionais: "Profissionais",
 } as const;
 
 export default async function EncontrosPage() {
   const [sections, events, books] = await Promise.all([
-    getPublicSections("eventos"),
+    getPublicSections("encontros"),
     getPublicEvents(),
     getPublicBooks(),
   ]);

@@ -5,6 +5,8 @@ import {
   INQUIRY_CATEGORY_LABELS,
   type EmailNotificationStatus,
   type InquiryRecord,
+  type MentorshipKind,
+  type PartnershipType,
 } from "../types/domain.ts";
 import {
   inquirySubmissionSchema,
@@ -15,9 +17,12 @@ export interface InquiryPersistenceAdapter {
   checkAndIncrementRateLimit(fingerprintHash: string, maxPerWindow: number): Promise<boolean>;
   findBySubmissionToken(submissionToken: string): Promise<{ id: string } | null>;
   resolveBookId(input: { bookId: string | null; bookSlug: string | null }): Promise<string | null>;
-  resolveMentorshipBookId(mentorshipId: string): Promise<string | null>;
+  resolveMentorship(
+    mentorshipId: string
+  ): Promise<{ mentorship_kind: MentorshipKind; book_id: string | null } | null>;
   verifyProjectExists(projectId: string): Promise<boolean>;
   verifyEventExists(eventId: string): Promise<boolean>;
+  verifySocialActionExists(socialActionId: string): Promise<boolean>;
   insertInquiry(row: {
     submission_token: string;
     category: InquirySubmissionInput["category"];
@@ -26,12 +31,14 @@ export interface InquiryPersistenceAdapter {
     whatsapp: string | null;
     message: string | null;
     organization: string | null;
+    partnership_type: PartnershipType | null;
     city: string | null;
     preferred_date_text: string | null;
     book_id: string | null;
     mentorship_id: string | null;
     project_id: string | null;
     event_id: string | null;
+    social_action_id: string | null;
     source_path: string;
     cta_origin: string | null;
     utm_source: string | null;
@@ -85,7 +92,7 @@ export type SubmitInquiryResult =
  * 1) Validação rigorosa (Zod + honeypot)
  * 2) Verificação de persistência real (nunca retorna sucesso fictício!)
  * 3) Controle de frequência persistido
- * 4) Validação no servidor das relações (livro/mentoria/projeto/evento)
+ * 4) Validação no servidor das relações (livro/mentoria/projeto/evento/ação social) em paridade com o trigger SQL
  * 5) Idempotência via submission_token
  * 6) Persistência no banco ANTES da notificação por e-mail
  * 7) E-mail opcional via Resend isolado (falha de e-mail não perde nem duplica o contato)
@@ -155,7 +162,7 @@ export async function processInquirySubmission(params: {
     // 2. Rate limit distribuído (hash sem armazenar IP bruto)
     const fpHash = hashFingerprint(
       params.clientFingerprint || "unknown",
-      params.rateLimitSalt ?? "conexoes-rate-limit"
+      params.rateLimitSalt ?? "conexao-rate-limit"
     );
     const allowed = await params.persistence.checkAndIncrementRateLimit(
       fpHash,
@@ -170,7 +177,7 @@ export async function processInquirySubmission(params: {
       };
     }
 
-    // 3. Validação de relações no servidor (não confiar em IDs enviados pelo navegador)
+    // 3. Validação de relações no servidor (paridade exata com validate_inquiry_relations)
     let resolvedBookId: string | null = null;
     if (input.bookId || input.bookSlug) {
       resolvedBookId = await params.persistence.resolveBookId({
@@ -193,17 +200,15 @@ export async function processInquirySubmission(params: {
         ok: false,
         status: 422,
         code: "INVALID_RELATION",
-        message: "O interesse em mentoria precisa estar vinculado a um livro.",
+        message: "O interesse em mentoria de livro precisa estar vinculado a um livro.",
         fieldErrors: { bookSlug: "Selecione o livro associado à mentoria." },
       };
     }
 
     let resolvedMentorshipId: string | null = null;
     if (input.mentorshipId) {
-      const mentorshipBookId = await params.persistence.resolveMentorshipBookId(
-        input.mentorshipId
-      );
-      if (!mentorshipBookId) {
+      const mentorship = await params.persistence.resolveMentorship(input.mentorshipId);
+      if (!mentorship) {
         return {
           ok: false,
           status: 422,
@@ -211,15 +216,41 @@ export async function processInquirySubmission(params: {
           message: "A mentoria selecionada não está disponível.",
         };
       }
-      if (resolvedBookId && mentorshipBookId !== resolvedBookId) {
+
+      if (input.category === "mentoria") {
+        if (
+          mentorship.mentorship_kind !== "livro" ||
+          !mentorship.book_id ||
+          (resolvedBookId && mentorship.book_id !== resolvedBookId)
+        ) {
+          return {
+            ok: false,
+            status: 422,
+            code: "INVALID_RELATION",
+            message: "A mentoria informada não corresponde ao livro selecionado.",
+          };
+        }
+        resolvedBookId = mentorship.book_id;
+      } else if (input.category === "mentoria_geral") {
+        if (mentorship.mentorship_kind !== "geral" || resolvedBookId !== null) {
+          return {
+            ok: false,
+            status: 422,
+            code: "INVALID_RELATION",
+            message:
+              "A mentoria selecionada não é compatível com a categoria de mentoria geral.",
+          };
+        }
+      } else {
         return {
           ok: false,
           status: 422,
           code: "INVALID_RELATION",
-          message: "A mentoria informada não corresponde ao livro selecionado.",
+          message:
+            "O vínculo de mentoria só pode ser enviado em contatos de mentoria.",
         };
       }
-      resolvedBookId = mentorshipBookId;
+
       resolvedMentorshipId = input.mentorshipId;
     }
 
@@ -251,6 +282,22 @@ export async function processInquirySubmission(params: {
       resolvedEventId = input.eventId;
     }
 
+    let resolvedSocialActionId: string | null = null;
+    if (input.socialActionId) {
+      const exists = await params.persistence.verifySocialActionExists(
+        input.socialActionId
+      );
+      if (!exists) {
+        return {
+          ok: false,
+          status: 422,
+          code: "INVALID_RELATION",
+          message: "A ação social selecionada não foi encontrada.",
+        };
+      }
+      resolvedSocialActionId = input.socialActionId;
+    }
+
     // 4. Persistir no banco PRIMEIRO
     const saved = await params.persistence.insertInquiry({
       submission_token: input.submissionToken,
@@ -260,12 +307,14 @@ export async function processInquirySubmission(params: {
       whatsapp: input.whatsapp ?? null,
       message: input.message ?? null,
       organization: input.organization ?? null,
+      partnership_type: input.partnershipType ?? null,
       city: input.city ?? null,
       preferred_date_text: input.preferredDateText ?? null,
       book_id: resolvedBookId,
       mentorship_id: resolvedMentorshipId,
       project_id: resolvedProjectId,
       event_id: resolvedEventId,
+      social_action_id: resolvedSocialActionId,
       source_path: input.sourcePath,
       cta_origin: input.ctaOrigin ?? null,
       utm_source: input.utmSource ?? null,
@@ -274,7 +323,7 @@ export async function processInquirySubmission(params: {
       utm_content: input.utmContent ?? null,
       marketing_opt_in: input.marketingOptIn,
       privacy_accepted: true,
-      email_notification_status: params.notifier ? "not_configured" : "not_configured",
+      email_notification_status: "not_configured",
     });
 
     // 5. Etapa posterior: notificação opcional por e-mail sem comprometer a persistência
@@ -292,7 +341,6 @@ export async function processInquirySubmission(params: {
         });
         emailStatus = "sent";
       } catch {
-        // Falha de e-mail NÃO reverte nem duplica o contato salvo
         emailStatus = "failed";
       }
       try {
@@ -330,7 +378,6 @@ export function createSupabaseInquiryPersistence(): InquiryPersistenceAdapter | 
   return {
     async checkAndIncrementRateLimit(fingerprintHash, maxPerWindow) {
       const now = new Date();
-      // Janela de 15 minutos arredondada
       const bucketMs = Math.floor(now.getTime() / (15 * 60 * 1000)) * (15 * 60 * 1000);
       const windowBucket = new Date(bucketMs).toISOString();
 
@@ -388,15 +435,19 @@ export function createSupabaseInquiryPersistence(): InquiryPersistenceAdapter | 
       return data?.id ?? null;
     },
 
-    async resolveMentorshipBookId(mentorshipId) {
+    async resolveMentorship(mentorshipId) {
       const { data } = await admin
         .from("mentorships")
-        .select("book_id")
+        .select("mentorship_kind, book_id")
         .eq("id", mentorshipId)
         .eq("is_published", true)
         .eq("is_archived", false)
         .maybeSingle();
-      return data?.book_id ?? null;
+      if (!data) return null;
+      return {
+        mentorship_kind: (data.mentorship_kind === "geral" ? "geral" : "livro") as MentorshipKind,
+        book_id: (data.book_id as string | null) ?? null,
+      };
     },
 
     async verifyProjectExists(projectId) {
@@ -415,6 +466,17 @@ export function createSupabaseInquiryPersistence(): InquiryPersistenceAdapter | 
         .from("events")
         .select("id")
         .eq("id", eventId)
+        .eq("is_published", true)
+        .eq("is_archived", false)
+        .maybeSingle();
+      return Boolean(data);
+    },
+
+    async verifySocialActionExists(socialActionId) {
+      const { data } = await admin
+        .from("social_actions")
+        .select("id")
+        .eq("id", socialActionId)
         .eq("is_published", true)
         .eq("is_archived", false)
         .maybeSingle();
@@ -496,8 +558,14 @@ export function buildInquiriesCsv(rows: InquiryRecord[]): string {
     "Email",
     "WhatsApp",
     "Organizacao",
+    "Tipo de Parceria",
     "Cidade",
     "Data Pretendida",
+    "Livro ID",
+    "Mentoria ID",
+    "Projeto ID",
+    "Evento ID",
+    "Acao Social ID",
     "Mensagem",
     "Origem",
     "CTA",
@@ -507,7 +575,6 @@ export function buildInquiriesCsv(rows: InquiryRecord[]): string {
     "Opt-in Novidades",
     "Notas Internas",
   ];
-  // Import dinâmico local evitado; usa utilitário direto
   const escape = (value: unknown) => {
     const raw = value === null || value === undefined ? "" : String(value);
     const normalized = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -528,8 +595,14 @@ export function buildInquiriesCsv(rows: InquiryRecord[]): string {
         r.email ?? "",
         r.whatsapp ?? "",
         r.organization ?? "",
+        r.partnership_type ?? "",
         r.city ?? "",
         r.preferred_date_text ?? "",
+        r.book_id ?? "",
+        r.mentorship_id ?? "",
+        r.project_id ?? "",
+        r.event_id ?? "",
+        r.social_action_id ?? "",
         r.message ?? "",
         r.source_path,
         r.cta_origin ?? "",
@@ -544,6 +617,5 @@ export function buildInquiriesCsv(rows: InquiryRecord[]): string {
     ),
   ];
 
-  // UTF-8 BOM para compatibilidade com Excel em pt-BR
   return `\uFEFF${lines.join("\r\n")}`;
 }

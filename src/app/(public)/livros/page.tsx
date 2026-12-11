@@ -16,6 +16,7 @@ const EDITORIAL_STATUS_LABELS = {
   disponivel: "Disponível em canal oficial",
   apresentacao_editorial: "Apresentação editorial",
   em_preparacao: "Em preparação",
+  proposto: "Proposta editorial",
 } as const;
 
 export default async function LivrosPage() {

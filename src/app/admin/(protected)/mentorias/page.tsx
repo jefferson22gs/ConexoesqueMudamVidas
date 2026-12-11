@@ -128,7 +128,7 @@ export default async function AdminMentoriasPage({ searchParams }: PageProps) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-semibold text-muted uppercase">Livro vinculado *</label>
-                <select name="book_id" required defaultValue={m.book_id} className="editorial-input mt-1">
+                <select name="book_id" defaultValue={m.book_id ?? ""} className="editorial-input mt-1">
                   {books.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.title}
