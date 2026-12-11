@@ -108,9 +108,6 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: "default",
       startupImage: APPLE_STARTUP_IMAGES,
     },
-    alternates: {
-      canonical: "/",
-    },
     openGraph: {
       type: "website",
       locale: "pt_BR",

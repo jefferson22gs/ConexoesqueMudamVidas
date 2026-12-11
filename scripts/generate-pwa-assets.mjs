@@ -233,7 +233,7 @@ async function run() {
     ];
     for (const cap of captures) {
       await page.setViewportSize({ width: cap.width, height: cap.height });
-      const resp = await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+      const resp = await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       if (!resp || resp.status() >= 400) {
         throw new Error(
           `Não foi possível carregar ${BASE_URL}/ para captura ${cap.file} (HTTP ${resp?.status()}).`

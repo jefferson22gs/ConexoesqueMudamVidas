@@ -1,4 +1,4 @@
-/* Service Worker v2 — Conexão que Muda Vidas
+/* Service Worker v3 — Conexão que Muda Vidas
  * Regras estritas de segurança:
  * - Jamais armazena em cache /admin, /api, /auth ou prévias protegidas (preview=, token=)
  * - Jamais armazena métodos não-GET ou respostas com no-store / private / Set-Cookie / status != 200
@@ -6,7 +6,7 @@
  * - Fornece página /offline honesta quando não há conexão e a rota não está em cache
  */
 
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC_CACHE = `conexoes-static-${VERSION}`;
 const PAGES_CACHE = `conexoes-pages-${VERSION}`;
 const IMAGES_CACHE = `conexoes-images-${VERSION}`;

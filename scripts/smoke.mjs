@@ -381,10 +381,40 @@ async function run() {
     if (techRoute === "/sitemap.xml") {
       if (
         body.includes("/admin") ||
-        body.includes("novo-projeto-coautoria-simone")
+        body.includes("/consultas") ||
+        body.includes("novo-projeto-coautoria-simone") ||
+        /<loc>[^<]*\/eventos<\/loc>/.test(body)
       ) {
-        throw new Error("Sitemap vazou rota /admin ou rascunho privado!");
+        throw new Error("Sitemap vazou rota /admin, /consultas, /eventos ou rascunho privado!");
       }
+      for (const expectedPath of [
+        "/pilares",
+        "/pilares/direito-e-cidadania",
+        "/literatura",
+        "/encontros",
+        "/empreendedorismo",
+        "/acoes-sociais",
+      ]) {
+        if (!body.includes(expectedPath)) {
+          throw new Error(`Sitemap omitiu rota pública esperada: ${expectedPath}`);
+        }
+      }
+    }
+  }
+
+  // Redirects permanentes 308 de rotas legadas
+  for (const [legacyPath, expectedSuffix] of [
+    ["/eventos", "/encontros"],
+    ["/consultas", "/pilares/direito-e-cidadania"],
+  ]) {
+    const redirRes = await fetch(`${BASE_URL}${legacyPath}`, {
+      redirect: "manual",
+    });
+    const location = redirRes.headers.get("location") || "";
+    if (redirRes.status !== 308 || !location.endsWith(expectedSuffix)) {
+      throw new Error(
+        `Redirect de ${legacyPath} falhou: status=${redirRes.status}, location=${location} (esperado 308 -> *${expectedSuffix})`
+      );
     }
   }
 
@@ -435,6 +465,30 @@ async function run() {
       });
       if (!resp || resp.status() >= 400) {
         throw new Error(`Rota ${route} falhou com HTTP ${resp?.status()}`);
+      }
+
+      // Garante marca singular em toda a interface renderizada
+      const bodyText = (await page.textContent("body")) || "";
+      if (/conex(õ|o)es que mudam vidas/i.test(bodyText)) {
+        throw new Error(
+          `Marca no plural encontrada no conteúdo renderizado de ${route}!`
+        );
+      }
+
+      if (route === "/livros/conexao-que-muda-vidas") {
+        if (
+          bodyText.includes("Ver na Amazon") ||
+          bodyText.includes("Ver na editora")
+        ) {
+          throw new Error(
+            "Livro coletivo proposto exibiu indevidamente botão comercial de compra!"
+          );
+        }
+        if (!bodyText.includes("Conhecer a proposta de coautoria")) {
+          throw new Error(
+            "Livro coletivo proposto não exibiu CTA para /coautoria!"
+          );
+        }
       }
 
       if (route === "/livros/da-dor-a-sua-maior-forca") {
@@ -515,6 +569,45 @@ async function run() {
         await page.keyboard.press("Escape");
         await page.waitForTimeout(400);
       }
+    }
+
+    // 3b. Valida pré-seleção contextual em /contato?assunto=parceria
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${BASE_URL}/contato?assunto=parceria`, { waitUntil: "load" });
+    const selectedCategory = await page.$eval(
+      'select[name="category"]',
+      (el) => el.value
+    );
+    if (selectedCategory !== "parceria") {
+      throw new Error(
+        `/contato?assunto=parceria selecionou "${selectedCategory}", esperado "parceria".`
+      );
+    }
+
+    // 3c. Valida acessibilidade do dropdown de navegação no desktop (1280px): click -> abre -> Escape -> fecha e devolve foco
+    await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+    const dropdownTrigger = page.locator('header nav button[aria-expanded]').first();
+    await dropdownTrigger.click();
+    const expandedAfterClick = await dropdownTrigger.getAttribute("aria-expanded");
+    if (expandedAfterClick !== "true") {
+      throw new Error(
+        `Dropdown desktop não abriu ao clicar (aria-expanded=${expandedAfterClick}).`
+      );
+    }
+    await page.keyboard.press("Escape");
+    const expandedAfterEsc = await dropdownTrigger.getAttribute("aria-expanded");
+    if (expandedAfterEsc !== "false") {
+      throw new Error(
+        `Dropdown desktop não fechou com Escape (aria-expanded=${expandedAfterEsc}).`
+      );
+    }
+    const focusReturnedToTrigger = await dropdownTrigger.evaluate(
+      (el) => document.activeElement === el
+    );
+    if (!focusReturnedToTrigger) {
+      throw new Error(
+        "Dropdown desktop não devolveu foco ao botão gatilho após Escape."
+      );
     }
 
     // Captura mobile da página de livro

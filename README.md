@@ -1,17 +1,22 @@
-# Conexão que Muda Vidas — Site Institucional, Landing Pages por Livro e Painel Administrativo
+# Conexão que Muda Vidas — Plataforma Institucional Premium 2.0
 
-Site editorial e institucional criado para reunir as iniciativas de **Simone Rodrigues** sob a marca de trabalho **Conexão que Muda Vidas**, com identidade visual clara em **bege, dourado e preto pontual**, landing page dedicada por livro vinculada à respectiva mentoria, páginas próprias para **Mentorias, Palestras, Eventos (mulheres e casais), Parcerias, Consultas, Coautoria e Projetos**, formulário acessível com proteção anti-spam/idempotência e painel administrativo protegido em `/admin`.
+> *"Conectando histórias, despertando talentos e transformando vidas."* — Idealização **Simone Rodrigues**.
 
----
+Plataforma institucional e operacional construída em **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Supabase (PostgreSQL + Auth + Storage + RLS)** e **PWA adaptativo**, combinando duas dimensões complementares:
 
-## 1. Prévia Local vs. Publicação em Produção
-
-- **Prévia local (sem credenciais externas):** roda imediatamente com `npm run dev` utilizando apenas os conteúdos públicos confirmados (`src/lib/content/approved-seed.ts`). Sem Supabase configurado, os formulários **não exibem sucesso fictício** — validam os campos normalmente e retornam HTTP `503` explicando que a persistência ainda será ativada.
-- **Produção (com Supabase + Vercel + domínio real):** conecta persistência real em PostgreSQL com RLS, autenticação de administradores em `/admin`, upload de mídia no Supabase Storage, aviso opcional por e-mail via Resend e domínio definitivo com HTTPS.
+- **Literatura e histórias:** livros referenciados, proposta editorial do livro coletivo *Conexão que Muda Vidas*, coautoria e mentorias vinculadas a cada obra.
+- **Movimento de impacto:** seis pilares institucionais, cinco frentes de atuação, encontros, palestras, rede moderada de empreendedorismo, ações sociais e parcerias.
 
 ---
 
-## 2. Como Iniciar Localmente
+## 1. Prévia Local vs. Produção
+
+- **Prévia local (sem credenciais externas):** roda imediatamente com `npm run dev`, lendo exclusivamente o catálogo público aprovado em `src/lib/content/approved-seed.ts`. Sem banco configurado, todos os formulários validam os campos normalmente e retornam **HTTP `503`** com mensagem transparente — nunca simulam sucesso nem gravam contatos em `localStorage`. O `/admin` informa que a autenticação depende da conexão com o Supabase.
+- **Produção (Supabase + Vercel + Resend + domínio real):** habilita persistência em PostgreSQL com RLS estrito, painel multiárea com papéis (`owner`, `admin`, `editor`), auditoria de alterações, upload de mídia no Supabase Storage, aviso opcional por e-mail e `canonical` automático quando `NEXT_PUBLIC_SITE_URL` está definido.
+
+---
+
+## 2. Como Rodar Localmente
 
 Requisitos: **Node.js 22+** e **npm**.
 
@@ -20,100 +25,112 @@ npm install
 npm run dev
 ```
 
-Abra `http://localhost:3000` no navegador.
+Acesse `http://localhost:3000`.
 
-> As fontes **Cormorant Garamond** e **Manrope** estão auto-hospedadas em `src/fonts/` junto com suas licenças (`OFL-CormorantGaramond.txt` e `OFL-Manrope.txt`), permitindo desenvolvimento e build 100% funcionais mesmo em redes com restrição de saída.
+> As fontes **Cormorant Garamond** e **Manrope** estão auto-hospedadas em `src/fonts/` com suas respectivas licenças OFL, permitindo build e execução sem depender de CDN externa de fontes.
 
 ### Scripts disponíveis
 
-| Comando | O que faz |
+| Comando | Finalidade |
 | --- | --- |
 | `npm run dev` | Inicia o servidor local Next.js 16 em `http://localhost:3000` |
-| `npm run typecheck` | Executa checagem estrita de tipos (`tsc --noEmit`) |
-| `npm run lint` | Executa ESLint (`eslint .`) |
-| `npm test` | Executa a suíte automatizada (inclui testes reais de SQL + RLS no `@electric-sql/pglite`) |
-| `npm run build` | Gera build de produção do Next.js 16 |
-| `npm run seed` | Popula conteúdo inicial aprovado + rascunhos privados no Supabase (idempotente) |
-| `npm run smoke` | Executa verificação de rotas, responsividade (`360px` a `1440px`), links externos e capturas via Playwright |
+| `npm run typecheck` | Checagem estrita de tipos (`tsc --noEmit`) |
+| `npm run lint` | Análise estática com ESLint (`eslint .`) |
+| `npm test` | Suíte automatizada (inclui migrations + RLS + triggers reais em `@electric-sql/pglite`) |
+| `npm run build` | Build de produção Next.js 16 |
+| `npm run seed` | Popula conteúdo aprovado + rascunhos privados no Supabase (idempotente) |
+| `npm run pwa:assets` | Gera ícones padrão/maskable, apple-touch-icon, splash screens iOS e screenshots do manifest |
+| `npm run smoke` | Valida todas as rotas, redirects `308`, 9 viewports (`320px`–`1920px`), teclado e links externos (`SMOKE_PWA=1` ativa instalabilidade CDP + teste offline real) |
 
 ---
 
-## 3. Como Configurar o Supabase e Aplicar Migrations
+## 3. Arquitetura de Rotas
+
+### Área pública
+- `/` — Home institucional em 12 blocos (hero, manifesto, dois universos, 6 pilares, livros e mentorias, 5 frentes, oportunidades de conexão, agenda/ações, parcerias, CTA final e rodapé).
+- `/sobre` — História, propósito, missão, visão, 7 valores e seção da idealizadora (`#idealizadora`).
+- `/pilares` e `/pilares/[slug]` — Os 6 pilares (*Direito e cidadania*, *Conexões*, *Empreendedorismo*, *Empoderamento*, *Crescimento pessoal*, *Transformação social*) ligados a projetos, eventos e ações sociais.
+- `/literatura` — Visão editorial e entrada para catálogo, coautoria e mentorias.
+- `/livros` e `/livros/[slug]` — Catálogo com os 3 livros referenciados + livro coletivo proposto (`conexao-que-muda-vidas`), preservando créditos e `parceiro=11972` na Literare Books.
+- `/mentorias` e `/mentorias/[slug]` — Mentorias vinculadas a cada livro e trilhas de desenvolvimento humano em estruturação.
+- `/encontros` e `/eventos/[slug]` — Conceito, formatos e agenda exclusivamente de eventos confirmados.
+- `/palestras` — Canal para propor palestras.
+- `/empreendedorismo` — Rede e vitrine moderada (exibe apenas itens com `moderation_status = 'aprovada'` e `is_published = true`).
+- `/acoes-sociais` — Campanhas solidárias, educação cidadã e voluntariado.
+- `/coautoria` — Proposta editorial do livro coletivo *Conexão que Muda Vidas* (6 partes, estrutura sugerida de capítulo e fluxo de 4 etapas).
+- `/projetos` e `/projetos/[slug]` — As 5 frentes e projetos publicados com status transparente.
+- `/parcerias` — Apresentação institucional, possibilidades de colaboração e parceiros formalmente confirmados.
+- `/contato` — Formulário contextualizado (`?assunto=participar|parceria|iniciativa|palestra|coautoria|voluntariado|empreendedorismo|encontro|mentoria|livro`).
+- `/privacidade` — Política de privacidade aderente à LGPD e ao tratamento real de dados.
+- `/offline` — Fallback honesto do PWA para páginas não visitadas sem conexão.
+
+### Redirects permanentes (`HTTP 308`)
+- `/eventos` → `/encontros` (preservando `/eventos/[slug]`)
+- `/consultas` → `/pilares/direito-e-cidadania`
+
+### Painel administrativo (`/admin`, `noindex`)
+`/admin`, `/admin/identidade`, `/admin/conteudos`, `/admin/pilares`, `/admin/frentes`, `/admin/livros`, `/admin/mentorias`, `/admin/coautoria`, `/admin/projetos`, `/admin/eventos`, `/admin/palestras`, `/admin/oportunidades`, `/admin/acoes-sociais`, `/admin/parceiros`, `/admin/contatos`, `/admin/plano`, `/admin/midia`, `/admin/auditoria`, `/admin/guia` e `/admin/previa/[tipo]/[id]`.
+
+---
+
+## 4. Modelo de Dados e Papéis de Acesso (Supabase)
+
+### Tabelas principais
+`site_settings`, `content_sections`, `pillars`, `program_areas`, `books`, `mentorships`, `projects`, `events`, `social_actions`, `opportunities`, `partners`, `roadmap_milestones`, `inquiries`, `inquiry_rate_limits`, `media_assets`, `editorial_notes`, `admin_users` e `audit_logs`.
+
+### Papéis e segurança (RLS + Server-Side)
+- **Visitante (`anon`) / usuário comum (`authenticated`):** leitura restrita a registros publicados e não arquivados (e `is_confirmed = true` em `partners`, `moderation_status = 'aprovada'` em `opportunities`, `is_public = true AND status <> 'rascunho'` em `roadmap_milestones`). Sem acesso a `inquiries`, `editorial_notes`, `admin_users`, `audit_logs`, rascunhos ou `private-media`.
+- **Editor (`editor`):** gerencia conteúdo editorial (`content_sections`, `pillars`, `program_areas`, `books`, `mentorships`, `projects`, `events`, `social_actions`, `media_assets`, `editorial_notes`) e grava seus próprios eventos em `audit_logs`. **Bloqueado** no menu, nas rotas e no RLS para `inquiries`, `site_settings`, `opportunities`, `partners`, `roadmap_milestones`, `audit_logs` (leitura) e exportação CSV.
+- **Administrador (`admin`) e Admin principal (`owner`):** acesso integral ao painel, moderação, parceiros, funil de contatos, exportação CSV protegida contra fórmulas e auditoria.
+- **Inserção pública de contatos:** exclusivamente via `POST /api/inquiries` (validação Zod, honeypot, proteção CSRF por origem, rate limit com hash sem IP em texto puro, validação cruzada `book_id`/`mentorship_id` e idempotência por `submission_token`).
+
+---
+
+## 5. Como Configurar o Supabase e Aplicar Migrations
 
 1. Crie um projeto no [Supabase](https://supabase.com/).
-2. Copie `.env.example` para `.env.local` e preencha:
-   - `NEXT_PUBLIC_SITE_URL` (`http://localhost:3000` localmente ou o domínio real em produção, sem barra final)
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (chave publicável / anon — nunca coloque a chave secreta nesta variável)
-   - `SUPABASE_SECRET_KEY` (somente servidor — nunca use prefixo `NEXT_PUBLIC_`)
-3. Aplique as migrations versionadas no SQL Editor do Supabase (ou via Supabase CLI `supabase db push`), nesta ordem:
-   - `supabase/migrations/202612100001_initial_schema.sql`
-   - `supabase/migrations/202612100002_storage_policies.sql`
-
-### Controle de acesso implementado (RLS)
-- Visitantes (`anon`) e usuários autenticados comuns (`authenticated`) leem apenas conteúdo publicado (`is_published = true AND is_archived = false`) e mídia marcada como pública (`bucket = 'public-media'`).
-- Contatos (`inquiries`), notas internas (`editorial_notes`), lista de administradores (`admin_users`), rascunhos e mídia privada (`private-media`) ficam inacessíveis ao público e a usuários autenticados comuns.
-- Inserções públicas de contato passam obrigatoriamente por `POST /api/inquiries`, que aplica validação Zod, honeypot, proteção de origem (CSRF), controle de frequência distribuído (`inquiry_rate_limits`), validação de relação livro/mentoria e idempotência por `submission_token`.
+2. Copie `.env.example` para `.env.local` e preencha `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`.
+3. Aplique as migrations no **SQL Editor** do Supabase (ou via CLI), **exatamente nesta ordem**:
+   1. `supabase/migrations/202612100001_initial_schema.sql`
+   2. `supabase/migrations/202612100002_storage_policies.sql`
+   3. `supabase/migrations/202612110001_plataforma_2_0.sql`
+4. Verifique no painel **Storage** que os buckets `public-media` (público) e `private-media` (privado) foram criados pela migration 2.
 
 ---
 
-## 4. Como Provisionar o Primeiro Administrador e Rodar o Seed
+## 6. Provisionamento do Primeiro Administrador (`owner`) e Seed
 
-Não há cadastro público de administradores nem senha fixa no código.
+Não existe cadastro público de administradores nem senha fixa no código.
 
-1. No painel do Supabase, acesse **Authentication → Users → Add user** e crie o usuário da cliente com e-mail e senha forte (confirmado).
-2. Defina temporariamente em `.env.local` (ou na linha de comando):
-   ```bash
-   INITIAL_ADMIN_EMAIL=email-da-cliente@exemplo.com
-   ```
-3. Execute:
+1. Em **Supabase → Authentication → Users → Add user**, crie a conta inicial com e-mail e senha forte (confirmada).
+2. Defina `INITIAL_ADMIN_EMAIL=email-da-idealizadora@exemplo.com` no ambiente local e execute:
    ```bash
    npm run seed
    ```
-   O script popula as tabelas de forma idempotente (separando dados públicos aprovados dos rascunhos privados e notas internas) e registra o usuário informado em `public.admin_users` com papel `owner`.
-4. Acesse `/admin/login` para entrar no painel.
+   O script é idempotente: popula o conteúdo aprovado, os rascunhos privados (incluindo o plano estratégico interno de 6 meses) e vincula o usuário em `public.admin_users` com papel `owner`.
+3. Para adicionar um editor futuramente, crie a conta no Supabase Auth e insira a linha correspondente em `public.admin_users` com `role = 'editor'`.
 
 ---
 
-## 5. Como Editar Conteúdo e Receber Contatos
+## 7. E-mail Transacional (Resend — Opcional)
 
-- Consulte o guia prático em [docs/GUIA-PAINEL.md](docs/GUIA-PAINEL.md) ou a aba **Guia rápido** (`/admin/guia`) dentro do próprio painel.
-- Ao publicar ou alterar um livro, mentoria, evento, projeto, seção ou configuração de identidade no `/admin`, as rotas públicas e o `/sitemap.xml` são revalidados automaticamente.
-- Os contatos chegam em `/admin/contatos` com categoria, livro/mentoria/projeto relacionado, origem, CTA, UTMs sem PII, situação (`Novo`, `Em conversa`, `Concluído`), notas internas e exportação CSV protegida contra fórmulas.
-
----
-
-## 6. Como Configurar Avisos por E-mail (Resend — Opcional)
-
-1. Crie uma conta no [Resend](https://resend.com/) e valide o domínio remetente.
-2. Configure em `.env.local` (e nas variáveis da Vercel):
-   - `RESEND_API_KEY`
-   - `EMAIL_FROM` (ex.: `Conexão que Muda Vidas <contato@seudominio.com.br>`)
-   - `CONTACT_NOTIFICATION_EMAIL` (e-mail de destino da equipe)
-3. Sem estas variáveis, ou em caso de falha temporária do Resend, o contato **continua sendo salvo normalmente no banco** e fica disponível no painel `/admin/contatos` (com `email_notification_status = 'not_configured'` ou `'failed'`).
+1. Valide o domínio remetente no [Resend](https://resend.com/).
+2. Configure `RESEND_API_KEY`, `EMAIL_FROM` e `CONTACT_NOTIFICATION_EMAIL` nas variáveis server-side.
+3. A notificação ocorre somente **após** a persistência confirmada no banco; em falha do provedor, o registro permanece íntegro e visível em `/admin/contatos`.
 
 ---
 
-## 7. Como Publicar na Vercel e Configurar Domínio Real
+## 8. GitHub, Vercel e Domínio (Cloudflare / Registro.br)
 
-1. Envie o repositório para o GitHub.
-2. Importe o repositório na [Vercel](https://vercel.com/).
-3. Configure em **Project Settings → Environment Variables** todas as variáveis de `.env.example` com os valores reais de produção.
-4. Em **Settings → Domains**, adicione o domínio próprio escolhido pela cliente (sem comprar ou assumir domínio antes da validação final).
-5. No **Registro.br** ou **Cloudflare DNS**, crie os registros `A` / `CNAME` indicados pela Vercel (no Cloudflare, aguarde a emissão do certificado SSL e mantenha `NEXT_PUBLIC_SITE_URL=https://seudominio.com.br`).
-6. No Supabase (**Authentication → URL Configuration**), atualize **Site URL** e **Redirect URLs** para o domínio real.
+1. Mantenha o repositório sincronizado no GitHub (`main`).
+2. Na **Vercel → Project Settings → Environment Variables**, configure as variáveis listadas em `.env.example` (nunca use `NEXT_PUBLIC_` para `SUPABASE_SECRET_KEY` ou `RESEND_API_KEY`).
+3. Deixe `NEXT_PUBLIC_SITE_URL` vazio até o domínio definitivo estar apontado — assim nenhuma página emite `<link rel="canonical">` apontando para URL provisória.
+4. Após configurar o domínio em **Vercel → Settings → Domains** e apontar DNS no **Registro.br** ou **Cloudflare**, defina `NEXT_PUBLIC_SITE_URL=https://seudominio.com.br` na Vercel e atualize **Site URL** e **Redirect URLs** em **Supabase → Authentication → URL Configuration**.
 
 ---
 
-## 8. Pendências Concretas para Lançamento (Aguardando Cliente)
+## 9. Documentação Complementar
 
-- [ ] **Validação do nome definitivo da marca** (*Conexão que Muda Vidas*, singular/plural) e escolha/registro do **domínio oficial**.
-- [ ] **Retrato autorizado e biografia aprovada** de Simone Rodrigues para a página `/sobre` e eventual destaque na Home.
-- [ ] **Contatos e redes sociais oficiais:** número internacional de WhatsApp, e-mail público e links oficiais de Instagram/YouTube/LinkedIn (configuráveis em `/admin/identidade`).
-- [ ] **Inquebráveis:** arquivo isolado da capa oficial em alta resolução (não recriada artificialmente), ficha editorial completa, créditos definitivos e eventual link comercial.
-- [ ] **Novo livro de coautoria organizado por Simone:** definição de título oficial, diretrizes, condições e capa (mantido em rascunho privado no seed).
-- [ ] **Mentorias por livro:** nome comercial, método, formato, duração, valores e condições de cada obra (atualmente em captação preliminar de interesse ligada ao `book_id`).
-- [ ] **Escopo detalhado das abas Parcerias e Consultas:** atualmente publicadas com texto institucional neutro editável pelo `/admin` e formulário de interesse.
-- [ ] **Temas confirmados de palestras** (editáveis em `/admin/palestras`).
-- [ ] **Agenda real de eventos** (datas, locais, formato) e **dados aprovados do casal convidado** para os eventos de casais.
-- [ ] **Credenciais de produção:** criação do projeto Supabase, aplicação das migrations, provisionamento do usuário admin e configuração opcional do Resend.
+- [docs/GUIA-PAINEL.md](docs/GUIA-PAINEL.md) — Manual de uso do painel `/admin` em linguagem direta.
+- [docs/QA-PLATAFORMA-2.0.md](docs/QA-PLATAFORMA-2.0.md) — Registro do que foi testado e do que depende de credenciais externas.
+- [docs/PENDENCIAS-CONTEUDO.md](docs/PENDENCIAS-CONTEUDO.md) — Lista consolidada de decisões e materiais aguardando confirmação da Simone Rodrigues.

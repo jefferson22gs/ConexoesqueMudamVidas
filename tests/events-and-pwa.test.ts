@@ -124,11 +124,11 @@ test("Service Worker da PWA nunca armazena /admin, /api, /auth, prévias, mutaç
   );
 });
 
-test("public/sw.js v2 preserva exclusões de segurança e só chama skipWaiting via mensagem SKIP_WAITING", () => {
+test("public/sw.js v3 preserva exclusões de segurança e só chama skipWaiting via mensagem SKIP_WAITING", () => {
   const swPath = path.join(process.cwd(), "public", "sw.js");
   const swSource = fs.readFileSync(swPath, "utf8");
 
-  assert.match(swSource, /const VERSION = "v2"/);
+  assert.match(swSource, /const VERSION = "v3"/);
   assert.ok(swSource.includes('"/admin"'));
   assert.ok(swSource.includes('"/api"'));
   assert.ok(swSource.includes('"/auth"'));
@@ -178,6 +178,16 @@ test("Manifest PWA completo declara ícones any/maskable, screenshots, shortcuts
 
   const shortcuts = data.shortcuts ?? [];
   assert.ok(shortcuts.length >= 4, "Deve declarar atalhos rápidos do app");
+  const shortcutUrls = shortcuts.map((s) => s.url);
+  assert.ok(shortcutUrls.includes("/pilares"), "Shortcut /pilares esperado");
+  assert.ok(shortcutUrls.includes("/livros"), "Shortcut /livros esperado");
+  assert.ok(shortcutUrls.includes("/encontros"), "Shortcut /encontros esperado");
+  assert.ok(
+    shortcutUrls.includes("/contato?assunto=participar"),
+    "Shortcut /contato?assunto=participar esperado"
+  );
+  assert.equal(shortcutUrls.includes("/eventos"), false);
+  assert.equal(shortcutUrls.includes("/consultas"), false);
 
   const publicDir = path.join(process.cwd(), "public");
   for (const asset of [

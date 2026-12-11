@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { HomeAgendaPartnersAndCta } from "@/components/home/HomeAgendaPartnersAndCta";
 import { HomeBooksAndMentorships } from "@/components/home/HomeBooksAndMentorships";
 import { HomeHero } from "@/components/home/HomeHero";
@@ -16,6 +17,11 @@ import {
   getPublicSiteSettings,
   getPublicSocialActions,
 } from "@/lib/repositories/content-repository";
+import { canonicalFor } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: canonicalFor("/"),
+};
 
 export default async function HomePage() {
   const [
