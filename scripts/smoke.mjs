@@ -1,10 +1,16 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, request as playwrightRequest } from "playwright-core";
 
 const BASE_URL = process.env.SMOKE_BASE_URL || "http://localhost:3000";
 const RUN_PWA_CHECKS = process.env.SMOKE_PWA === "1";
+const READONLY = process.env.SMOKE_READONLY === "1";
+const PROXY = process.env.SMOKE_PROXY;
+const PROXY_OPTION = PROXY
+  ? { proxy: { server: PROXY, bypass: "localhost,127.0.0.1" } }
+  : {};
+const BASE_ORIGIN = new URL(BASE_URL).origin;
 
 const CHROME_CANDIDATES = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -170,9 +176,39 @@ async function assertResponsiveFit(page, route, vp) {
   }
 }
 
-async function runPwaProductionChecks(executablePath) {
+async function createHttpClient() {
+  const api = await playwrightRequest.newContext({
+    ...PROXY_OPTION,
+  });
+  return {
+    async fetch(url, options = {}) {
+      const resp = await api.fetch(url, {
+        method: options.method || "GET",
+        headers: options.headers,
+        data: options.body,
+        maxRedirects: options.redirect === "manual" ? 0 : undefined,
+        timeout: 30000,
+      });
+      const hdrs = resp.headers();
+      return {
+        ok: resp.ok(),
+        status: resp.status(),
+        headers: {
+          get(name) {
+            return hdrs[name.toLowerCase()] ?? null;
+          },
+        },
+        text: () => resp.text(),
+        json: () => resp.json(),
+      };
+    },
+    dispose: () => api.dispose(),
+  };
+}
+
+async function runPwaProductionChecks(executablePath, http) {
   // 1. Manifest completo + verificação HTTP 200 para todos os ícones e screenshots
-  const manifestRes = await fetch(`${BASE_URL}/manifest.webmanifest`);
+  const manifestRes = await http.fetch(`${BASE_URL}/manifest.webmanifest`);
   if (!manifestRes.ok) {
     throw new Error(`Manifest falhou com HTTP ${manifestRes.status}`);
   }
@@ -211,11 +247,15 @@ async function runPwaProductionChecks(executablePath) {
     ...(manifest.shortcuts || []).flatMap((sc) => (sc.icons || []).map((i) => i.src)),
   ]);
   for (const assetSrc of assetUrls) {
-    const res = await fetch(`${BASE_URL}${assetSrc}`);
+    const res = await http.fetch(`${BASE_URL}${assetSrc}`);
     if (!res.ok) {
       throw new Error(`Ativo do manifest retornou HTTP ${res.status}: ${assetSrc}`);
     }
   }
+  const shortcutSummary = (manifest.shortcuts || [])
+    .map((sc) => `${sc.name} (${sc.url})`)
+    .join(", ");
+  console.log(`Manifest shortcuts validados: ${shortcutSummary}`);
 
   // 2. Contexto persistente temporário (não-incógnito) para validar SW, instalabilidade CDP, offline real e isolamento de /admin
   const userDataDir = fs.mkdtempSync(
@@ -226,6 +266,7 @@ async function runPwaProductionChecks(executablePath) {
     headless: true,
     viewport: { width: 1280, height: 800 },
     serviceWorkers: "allow",
+    ...PROXY_OPTION,
   });
 
   try {
@@ -364,8 +405,12 @@ async function run() {
   }
 
   const screenshotsDir = path.join(process.cwd(), "docs", "screenshots");
-  fs.mkdirSync(screenshotsDir, { recursive: true });
+  if (!READONLY) {
+    fs.mkdirSync(screenshotsDir, { recursive: true });
+  }
 
+  const http = await createHttpClient();
+  try {
   // 1. Verifica endpoints técnicos (SEO, PWA e bloqueio de rascunho)
   for (const techRoute of [
     "/manifest.webmanifest",
@@ -373,7 +418,7 @@ async function run() {
     "/sitemap.xml",
     "/sw.js",
   ]) {
-    const res = await fetch(`${BASE_URL}${techRoute}`);
+    const res = await http.fetch(`${BASE_URL}${techRoute}`);
     if (!res.ok) {
       throw new Error(`Endpoint ${techRoute} falhou com HTTP ${res.status}`);
     }
@@ -402,12 +447,13 @@ async function run() {
     }
   }
 
-  // Redirects permanentes 308 de rotas legadas
+  // Redirects permanentes 308 de rotas legadas e atalhos
   for (const [legacyPath, expectedSuffix] of [
     ["/eventos", "/encontros"],
     ["/consultas", "/pilares/direito-e-cidadania"],
+    ["/seja-parceiro", "/parcerias"],
   ]) {
-    const redirRes = await fetch(`${BASE_URL}${legacyPath}`, {
+    const redirRes = await http.fetch(`${BASE_URL}${legacyPath}`, {
       redirect: "manual",
     });
     const location = redirRes.headers.get("location") || "";
@@ -419,7 +465,7 @@ async function run() {
   }
 
   // Rascunho administrativo jamais deve responder 200 publicamente
-  const draftRes = await fetch(
+  const draftRes = await http.fetch(
     `${BASE_URL}/livros/novo-projeto-coautoria-simone`
   );
   if (draftRes.status !== 404) {
@@ -429,33 +475,61 @@ async function run() {
   }
 
   // API sem Supabase configurado deve responder 503 honesto (nunca sucesso fictício)
-  const inquiryRes = await fetch(`${BASE_URL}/api/inquiries`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Origin: BASE_URL,
-    },
-    body: JSON.stringify({
-      submissionToken: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      category: "geral",
-      name: "Teste Smoke",
-      email: "smoke@exemplo.test",
-      privacyAccepted: true,
-    }),
-  });
-  if (inquiryRes.status !== 503 && inquiryRes.status !== 201) {
-    throw new Error(
-      `POST /api/inquiries retornou status inesperado: ${inquiryRes.status}`
-    );
+  if (!READONLY) {
+    const inquiryRes = await http.fetch(`${BASE_URL}/api/inquiries`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: BASE_URL,
+      },
+      body: JSON.stringify({
+        submissionToken: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        category: "geral",
+        name: "Teste Smoke",
+        email: "smoke@exemplo.test",
+        privacyAccepted: true,
+      }),
+    });
+    if (inquiryRes.status !== 503 && inquiryRes.status !== 201) {
+      throw new Error(
+        `POST /api/inquiries retornou status inesperado: ${inquiryRes.status}`
+      );
+    }
   }
 
-  const browser = await chromium.launch({ executablePath, headless: true });
+  const browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    ...PROXY_OPTION,
+  });
   const consoleErrors = [];
+  const requestErrors = [];
+  const responseErrors = [];
 
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("pageerror", (err) => consoleErrors.push(`[pageerror] ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(`[console.error] ${msg.text()}`);
+      }
+    });
+    page.on("requestfailed", (req) => {
+      const errText = req.failure()?.errorText || "";
+      if (errText.includes("ERR_ABORTED")) return;
+      requestErrors.push(`[requestfailed] ${req.method()} ${req.url()} (${errText})`);
+    });
+    page.on("response", (res) => {
+      try {
+        const u = new URL(res.url());
+        if (u.origin === BASE_ORIGIN && res.status() >= 400) {
+          responseErrors.push(`[http ${res.status()}] ${res.url()}`);
+        }
+      } catch {
+        // ignora URLs não-HTTP
+      }
+    });
 
     // 2. Verifica TODAS as rotas públicas em TODAS as 9 viewports (sem rolagem horizontal nem controles cortados)
     for (const route of PUBLIC_ROUTES) {
@@ -499,11 +573,13 @@ async function run() {
         if (!amazonHref?.includes("amazon.com.br/dp/B0FK2YPK3Y")) {
           throw new Error(`Link da Amazon inválido: ${amazonHref}`);
         }
-        await decodeAllImagesWithScroll(page);
-        await page.screenshot({
-          path: path.join(screenshotsDir, "livro-dador-desktop-1440.png"),
-          fullPage: true,
-        });
+        if (!READONLY) {
+          await decodeAllImagesWithScroll(page);
+          await page.screenshot({
+            path: path.join(screenshotsDir, "livro-dador-desktop-1440.png"),
+            fullPage: true,
+          });
+        }
       } else if (route === "/livros/ela-infinito-movimento-volume-2") {
         const literareHref = await page.getAttribute(
           'a:has-text("Ver na editora")',
@@ -517,11 +593,38 @@ async function run() {
             `Link da Literare perdeu parceiro=11972: ${literareHref}`
           );
         }
-      } else if (route === "/admin/login") {
-        await page.screenshot({
-          path: path.join(screenshotsDir, "admin-login-desktop-1440.png"),
-          fullPage: true,
+      } else if (route === "/palestras") {
+        const hasRealSpeakingPhoto = await page.evaluate(() => {
+          const imgs = Array.from(document.querySelectorAll("main img"));
+          return imgs.some((img) => {
+            const src = img.getAttribute("src") || "";
+            const srcset = img.getAttribute("srcset") || "";
+            return (
+              src.includes("simone-rodrigues-palestrando") ||
+              srcset.includes("simone-rodrigues-palestrando")
+            );
+          });
         });
+        if (!hasRealSpeakingPhoto) {
+          throw new Error(
+            "Página /palestras não exibiu a foto real simone-rodrigues-palestrando!"
+          );
+        }
+      } else if (route === "/sobre") {
+        if (!READONLY) {
+          await decodeAllImagesWithScroll(page);
+          await page.screenshot({
+            path: path.join(screenshotsDir, "sobre-desktop-1440.png"),
+            fullPage: true,
+          });
+        }
+      } else if (route === "/admin/login") {
+        if (!READONLY) {
+          await page.screenshot({
+            path: path.join(screenshotsDir, "admin-login-desktop-1440.png"),
+            fullPage: true,
+          });
+        }
       }
 
       for (const vp of VIEWPORTS) {
@@ -544,11 +647,13 @@ async function run() {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await assertResponsiveFit(page, "/", vp);
-      await decodeAllImagesWithScroll(page);
-      await page.screenshot({
-        path: path.join(screenshotsDir, screenshotFile),
-        fullPage: true,
-      });
+      if (!READONLY) {
+        await decodeAllImagesWithScroll(page);
+        await page.screenshot({
+          path: path.join(screenshotsDir, screenshotFile),
+          fullPage: true,
+        });
+      }
 
       if (vp.width === 390) {
         await page.click('button[aria-label="Abrir menu de navegação"]');
@@ -560,7 +665,7 @@ async function run() {
           "Encontros",
           "Empreendedorismo",
           "Ações sociais",
-          "Parcerias",
+          "Seja parceiro",
         ]) {
           if (!drawerText?.includes(tab)) {
             throw new Error(`Aba "${tab}" ausente no menu mobile!`);
@@ -571,7 +676,7 @@ async function run() {
       }
     }
 
-    // 3b. Valida pré-seleção contextual em /contato?assunto=parceria
+    // 3b. Valida pré-seleção contextual em /contato?assunto=parceria e /parcerias?tipo=patrocinio
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${BASE_URL}/contato?assunto=parceria`, { waitUntil: "load" });
     const selectedCategory = await page.$eval(
@@ -581,6 +686,17 @@ async function run() {
     if (selectedCategory !== "parceria") {
       throw new Error(
         `/contato?assunto=parceria selecionou "${selectedCategory}", esperado "parceria".`
+      );
+    }
+
+    await page.goto(`${BASE_URL}/parcerias?tipo=patrocinio`, { waitUntil: "load" });
+    const selectedPartnershipType = await page.$eval(
+      'select[name="partnershipType"]',
+      (el) => el.value
+    );
+    if (selectedPartnershipType !== "patrocinio") {
+      throw new Error(
+        `/parcerias?tipo=patrocinio selecionou "${selectedPartnershipType}", esperado "patrocinio".`
       );
     }
 
@@ -610,34 +726,49 @@ async function run() {
       );
     }
 
-    // Captura mobile da página de livro
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${BASE_URL}/livros/da-dor-a-sua-maior-forca`, {
-      waitUntil: "load",
-    });
-    await decodeAllImagesWithScroll(page);
-    await page.screenshot({
-      path: path.join(screenshotsDir, "livro-dador-mobile-390.png"),
-      fullPage: true,
-    });
+    // Capturas mobile das páginas de livro e palestras
+    if (!READONLY) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${BASE_URL}/livros/da-dor-a-sua-maior-forca`, {
+        waitUntil: "load",
+      });
+      await decodeAllImagesWithScroll(page);
+      await page.screenshot({
+        path: path.join(screenshotsDir, "livro-dador-mobile-390.png"),
+        fullPage: true,
+      });
+
+      await page.goto(`${BASE_URL}/palestras`, { waitUntil: "load" });
+      await decodeAllImagesWithScroll(page);
+      await page.screenshot({
+        path: path.join(screenshotsDir, "palestras-mobile-390.png"),
+        fullPage: true,
+      });
+    }
 
     await context.close();
 
     // 4. Checagens completas de PWA em modo de produção (ativadas com SMOKE_PWA=1)
     if (RUN_PWA_CHECKS) {
-      await runPwaProductionChecks(executablePath);
+      await runPwaProductionChecks(executablePath, http);
     }
   } finally {
     await browser.close();
   }
 
-  if (consoleErrors.length > 0) {
-    throw new Error(`Erros de página detectados:\n${consoleErrors.join("\n")}`);
+  const allErrors = [...consoleErrors, ...requestErrors, ...responseErrors];
+  if (allErrors.length > 0) {
+    throw new Error(`Erros de página/rede detectados:\n${allErrors.join("\n")}`);
   }
 
   console.log(
-    "Smoke test concluído com sucesso! Todas as rotas, 9 viewports, links e capturas validados."
+    READONLY
+      ? "Smoke test SOMENTE LEITURA concluído com sucesso! Todas as rotas, 9 viewports, console/rede e links validados."
+      : "Smoke test concluído com sucesso! Todas as rotas, 9 viewports, console/rede, links e capturas validados."
   );
+  } finally {
+    await http.dispose();
+  }
 }
 
 run().catch((err) => {
