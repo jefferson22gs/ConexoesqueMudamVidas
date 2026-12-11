@@ -3,12 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookCoverFrame } from "@/components/BookCoverFrame";
 import { InquiryForm } from "@/components/InquiryForm";
+import { StatusBadge } from "@/components/platform/StatusBadge";
 import { isPersistenceConfigured } from "@/lib/env";
 import {
   getPublicBooks,
   getPublicMentorshipBySlug,
 } from "@/lib/repositories/content-repository";
 import { sanitizeHttpsOnlyUrl } from "@/lib/security/urls";
+import { canonicalFor } from "@/lib/seo";
+import { MENTORSHIP_FOCUS_LABELS } from "@/lib/types/domain";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -21,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: mentorship.title,
     description: mentorship.summary,
-    alternates: { canonical: `/mentorias/${mentorship.slug}` },
+    alternates: canonicalFor(`/mentorias/${mentorship.slug}`),
   };
 }
 
@@ -36,19 +39,31 @@ export default async function MentoriaDetalhePage({ params }: PageProps) {
     notFound();
   }
 
-  const linkedBook = books.find((b) => b.id === mentorship.book_id);
-  if (!linkedBook) {
+  const isBookMentorship = mentorship.mentorship_kind === "livro";
+  const linkedBook = isBookMentorship
+    ? books.find((b) => b.id === mentorship.book_id) ?? null
+    : null;
+
+  if (isBookMentorship && !linkedBook) {
     notFound();
   }
 
   const externalCta = sanitizeHttpsOnlyUrl(mentorship.external_cta_url);
   const optionalDetails = [
+    {
+      label: "Área temática",
+      value: mentorship.focus_area
+        ? MENTORSHIP_FOCUS_LABELS[mentorship.focus_area]
+        : null,
+    },
     { label: "Público", value: mentorship.audience },
     { label: "Formato", value: mentorship.format },
     { label: "Duração", value: mentorship.duration },
     { label: "Investimento / valores", value: mentorship.pricing_notes },
     { label: "Condições", value: mentorship.conditions },
   ].filter((item): item is { label: string; value: string } => Boolean(item.value));
+
+  const mentorshipBooks = books.filter((b) => b.editorial_status !== "proposto");
 
   return (
     <div className="bg-canvas py-12 sm:py-16">
@@ -65,23 +80,45 @@ export default async function MentoriaDetalhePage({ params }: PageProps) {
         </nav>
 
         <div className="grid grid-cols-1 items-start gap-10 rounded-[14px] border border-ink bg-surface p-6 sm:p-10 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <BookCoverFrame book={linkedBook} variant="frontal" preload />
-            <p className="mt-3 text-center text-xs text-muted">
-              Obra vinculada:{" "}
-              <Link
-                href={`/livros/${linkedBook.slug}`}
-                className="font-semibold text-gold-deep underline underline-offset-4"
-              >
-                {linkedBook.title}
-              </Link>
-            </p>
-          </div>
+          {linkedBook ? (
+            <div className="lg:col-span-4">
+              <BookCoverFrame book={linkedBook} variant="frontal" preload />
+              <p className="mt-3 text-center text-xs text-muted">
+                Obra vinculada:{" "}
+                <Link
+                  href={`/livros/${linkedBook.slug}`}
+                  className="font-semibold text-gold-deep underline underline-offset-4"
+                >
+                  {linkedBook.title}
+                </Link>
+              </p>
+            </div>
+          ) : null}
 
-          <div className="lg:col-span-8">
-            <p className="text-xs font-semibold tracking-[0.18em] text-gold-deep uppercase">
-              Mentoria vinculada ao livro {linkedBook.title}
-            </p>
+          <div className={linkedBook ? "lg:col-span-8" : "lg:col-span-12"}>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-xs font-semibold tracking-[0.18em] text-gold-deep uppercase">
+                {linkedBook
+                  ? `Mentoria vinculada ao livro ${linkedBook.title}`
+                  : "Mentoria de desenvolvimento humano"}
+              </p>
+              <StatusBadge
+                status={
+                  mentorship.offer_status === "aberta"
+                    ? "aberto"
+                    : mentorship.offer_status === "encerrada"
+                      ? "concluido"
+                      : "planejamento"
+                }
+                label={
+                  mentorship.offer_status === "aberta"
+                    ? "Proposta publicada"
+                    : mentorship.offer_status === "encerrada"
+                      ? "Encerrada"
+                      : "Interesse preliminar"
+                }
+              />
+            </div>
             <div className="mt-2 h-[2px] w-12 bg-gold" aria-hidden="true" />
             <h1 className="mt-4 font-editorial text-4xl leading-tight font-semibold text-ink sm:text-5xl">
               {mentorship.title}
@@ -116,6 +153,13 @@ export default async function MentoriaDetalhePage({ params }: PageProps) {
               </dl>
             ) : null}
 
+            {linkedBook ? (
+              <p className="mt-5 text-xs leading-relaxed text-muted">
+                A compra do livro acontece na loja externa e não inclui matrícula ou
+                acesso à mentoria.
+              </p>
+            ) : null}
+
             {externalCta && mentorship.external_cta_label ? (
               <div className="mt-6">
                 <a
@@ -133,15 +177,19 @@ export default async function MentoriaDetalhePage({ params }: PageProps) {
 
         <div className="mx-auto mt-12 max-w-2xl">
           <InquiryForm
-            defaultCategory="mentoria"
-            books={books}
-            defaultBookSlug={linkedBook.slug}
+            defaultCategory={isBookMentorship ? "mentoria" : "mentoria_geral"}
+            books={mentorshipBooks}
+            defaultBookSlug={linkedBook?.slug ?? null}
             mentorshipId={mentorship.id}
             sourcePath={`/mentorias/${mentorship.slug}`}
             ctaOrigin={`mentoria_${mentorship.slug}`}
             heading="Manifestar interesse nesta mentoria"
-            submitLabel="Tenho interesse na mentoria deste livro"
-            disclaimer="O envio registra seu interesse e não constitui matrícula ou pagamento."
+            submitLabel={
+              linkedBook
+                ? "Tenho interesse na mentoria deste livro"
+                : "Manifestar interesse nesta mentoria"
+            }
+            disclaimer="O envio registra seu interesse e não constitui matrícula, reserva de vaga ou pagamento."
             isPersistenceConfigured={isPersistenceConfigured()}
           />
         </div>

@@ -9,6 +9,7 @@ import {
   getPublicBooks,
   getPublicEventBySlug,
 } from "@/lib/repositories/content-repository";
+import { canonicalFor } from "@/lib/seo";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -17,11 +18,11 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const event = await getPublicEventBySlug(slug);
-  if (!event) return { title: "Evento não encontrado" };
+  if (!event) return { title: "Encontro não encontrado" };
   return {
     title: event.title,
     description: event.description,
-    alternates: { canonical: `/eventos/${event.slug}` },
+    alternates: canonicalFor(`/eventos/${event.slug}`),
   };
 }
 
@@ -77,8 +78,8 @@ export default async function EventoDetalhePage({ params }: PageProps) {
               Início
             </Link>{" "}
             /{" "}
-            <Link href="/eventos" className="hover:text-ink hover:underline">
-              Eventos
+            <Link href="/encontros" className="hover:text-ink hover:underline">
+              Encontros
             </Link>{" "}
             / <span className="font-medium text-ink">{event.title}</span>
           </nav>
@@ -146,12 +147,13 @@ export default async function EventoDetalhePage({ params }: PageProps) {
             <div className="mt-7">
               {presented.kind === "closed" ? (
                 <div className="rounded-[10px] border border-border-subtle bg-canvas p-4 text-sm text-muted">
-                  Este evento já foi encerrado e não recebe novas inscrições. Consulte a{" "}
+                  Este encontro já foi encerrado e não recebe novas inscrições.
+                  Consulte a{" "}
                   <Link
-                    href="/eventos"
+                    href="/encontros"
                     className="font-semibold text-gold-deep underline underline-offset-4"
                   >
-                    página de eventos
+                    página de encontros
                   </Link>{" "}
                   para acompanhar futuras edições.
                 </div>
@@ -171,15 +173,14 @@ export default async function EventoDetalhePage({ params }: PageProps) {
           {presented.kind !== "closed" ? (
             <div className="mt-10">
               <InquiryForm
-                defaultCategory={
-                  event.audience_type === "casais" ? "evento_casais" : "evento_mulheres"
-                }
+                defaultCategory="encontro"
                 books={books}
                 eventId={event.id}
                 sourcePath={`/eventos/${event.slug}`}
                 ctaOrigin={`evento_${event.slug}`}
                 heading="Tenho interesse neste encontro"
-                submitLabel="Tenho interesse"
+                submitLabel="Registrar interesse no encontro"
+                disclaimer="O envio manifesta interesse em receber informações sobre este encontro — não representa matrícula ou vaga reservada."
                 isPersistenceConfigured={isPersistenceConfigured()}
               />
             </div>

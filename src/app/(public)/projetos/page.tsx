@@ -1,137 +1,207 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EditorialSectionHeader } from "@/components/EditorialSectionHeader";
-import { getPublicProjects } from "@/lib/repositories/content-repository";
+import { StatusBadge } from "@/components/platform/StatusBadge";
+import {
+  getPublicPillars,
+  getPublicProgramAreas,
+  getPublicProjects,
+  getPublicSections,
+} from "@/lib/repositories/content-repository";
+import { canonicalFor } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Projetos",
+  title: "Frentes e Projetos",
   description:
-    "Visão geral de todas as frentes e novas iniciativas de Conexão que Muda Vidas, com idealização de Simone Rodrigues.",
-  alternates: { canonical: "/projetos" },
+    "Conheça as cinco frentes do movimento Conexão que Muda Vidas e os projetos publicados com seu estágio atual.",
+  alternates: canonicalFor("/projetos"),
 };
 
-const CORE_FRONTS = [
-  {
-    title: "Livros",
-    summary: "Obras autorais e em coautoria com páginas próprias e links oficiais confirmados.",
-    href: "/livros",
-    cta: "Explorar livros",
-  },
-  {
-    title: "Mentorias",
-    summary: "Propostas vinculadas a cada livro publicado no site, com registro de interesse.",
-    href: "/mentorias",
-    cta: "Conhecer mentorias",
-  },
-  {
-    title: "Palestras",
-    summary: "Canal aberto para convites de eventos, instituições, grupos e comunidades.",
-    href: "/palestras",
-    cta: "Convidar para palestra",
-  },
-  {
-    title: "Eventos e Encontros",
-    summary: "Encontros para mulheres e eventos para casais (com participação de casal convidado).",
-    href: "/eventos",
-    cta: "Ver encontros",
-  },
-  {
-    title: "Coautoria",
-    summary: "Projetos coletivos convidando mulheres a escrever capítulos em obras conjuntas.",
-    href: "/coautoria",
-    cta: "Conhecer coautoria",
-  },
-  {
-    title: "Parcerias",
-    summary: "Diálogo para colaborações editoriais, institucionais e em eventos.",
-    href: "/parcerias",
-    cta: "Propor parceria",
-  },
-  {
-    title: "Consultas",
-    summary: "Canal para informações sobre disponibilidade e escopo de consultas.",
-    href: "/consultas",
-    cta: "Consultar informações",
-  },
-];
-
 export default async function ProjetosPage() {
-  const customProjects = await getPublicProjects();
+  const [sections, programAreas, publishedProjects, pillars] = await Promise.all([
+    getPublicSections("projetos"),
+    getPublicProgramAreas(),
+    getPublicProjects(),
+    getPublicPillars(),
+  ]);
+
+  const main = sections.main;
+  const pillarById = new Map(pillars.map((p) => [p.id, p]));
+  const areaById = new Map(programAreas.map((a) => [a.id, a]));
 
   return (
     <div className="bg-canvas py-14 sm:py-20">
       <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
         <EditorialSectionHeader
           headingLevel="h1"
-          eyebrow="Ecossistema de projetos"
-          title="Todas as frentes reunidas em um só lugar"
-          subtitle="Escolha a iniciativa que mais conversa com o seu momento atual — e acompanhe novas frentes à medida que forem lançadas."
+          eyebrow={main?.eyebrow ?? "Frentes e projetos"}
+          title={
+            main?.title ??
+            "Iniciativas em construção com transparência em cada etapa"
+          }
+          subtitle={
+            main?.subtitle ??
+            "Acompanhe as cinco frentes de atuação do movimento e os projetos publicados com seu estado atual."
+          }
         />
 
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CORE_FRONTS.map((front) => (
-            <article
-              key={front.href}
-              className="flex flex-col justify-between rounded-[12px] border border-ink bg-surface p-6"
-            >
-              <div>
-                <h2 className="font-editorial text-3xl font-semibold text-ink">
-                  {front.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  {front.summary}
-                </p>
-              </div>
-              <div className="mt-6">
-                <Link href={front.href} className="btn-secondary w-full text-sm">
-                  {front.cta}
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {customProjects.length > 0 ? (
-          <section className="mt-16" aria-labelledby="novas-iniciativas-heading">
+        {/* Cinco frentes do movimento */}
+        <section className="mt-12" aria-labelledby="frentes-movimento-heading">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
-              id="novas-iniciativas-heading"
+              id="frentes-movimento-heading"
               className="font-editorial text-3xl font-semibold text-ink"
             >
-              Projetos em andamento
+              Frentes do movimento
             </h2>
-            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-              {customProjects.map((project) => (
-                <article
-                  key={project.id}
-                  className="rounded-[12px] border border-ink bg-surface p-6"
-                >
-                  <p className="text-xs font-semibold tracking-[0.14em] text-gold-deep uppercase">
-                    {project.category}
-                  </p>
-                  <h3 className="mt-2 font-editorial text-2xl font-semibold text-ink">
-                    <Link
-                      href={`/projetos/${project.slug}`}
-                      className="hover:text-gold-deep"
-                    >
-                      {project.title}
-                    </Link>
+            <Link
+              href="/pilares"
+              className="text-sm font-semibold text-gold-deep underline underline-offset-4 hover:text-ink"
+            >
+              Ver os seis pilares →
+            </Link>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {programAreas.map((area) => (
+              <article
+                key={area.id}
+                className="flex flex-col justify-between rounded-[12px] border border-ink bg-surface p-6"
+              >
+                <div>
+                  <StatusBadge status={area.status} />
+                  <h3 className="mt-3 font-editorial text-3xl font-semibold text-ink">
+                    {area.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">
-                    {project.summary}
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    {area.summary}
                   </p>
-                  <div className="mt-5">
-                    <Link
-                      href={`/projetos/${project.slug}`}
-                      className="btn-primary text-sm"
-                    >
-                      {project.cta_label ?? "Conhecer o projeto"}
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                </div>
+                <div className="mt-6">
+                  <Link href={area.href} className="btn-secondary w-full text-sm">
+                    Explorar frente
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Projetos específicos publicados */}
+        <section
+          className="mt-16 border-t border-border-subtle pt-14"
+          aria-labelledby="projetos-publicados-heading"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2
+              id="projetos-publicados-heading"
+              className="font-editorial text-3xl font-semibold text-ink"
+            >
+              Projetos publicados
+            </h2>
+            <Link
+              href="/contato?assunto=iniciativa"
+              className="btn-primary text-sm"
+            >
+              Propor uma iniciativa
+            </Link>
+          </div>
+
+          {publishedProjects.length > 0 ? (
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {publishedProjects.map((project) => {
+                const linkedPillar = project.pillar_id
+                  ? pillarById.get(project.pillar_id)
+                  : null;
+                const linkedArea = project.program_area_id
+                  ? areaById.get(project.program_area_id)
+                  : null;
+
+                return (
+                  <article
+                    key={project.id}
+                    className="flex flex-col justify-between rounded-[12px] border border-ink bg-surface p-6"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={project.project_state} />
+                        {linkedPillar ? (
+                          <span className="text-xs font-medium text-muted">
+                            Pilar: {linkedPillar.title}
+                          </span>
+                        ) : null}
+                        {linkedArea ? (
+                          <span className="text-xs font-medium text-muted">
+                            · Frente: {linkedArea.title}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <h3 className="mt-3 font-editorial text-2xl font-semibold text-ink">
+                        <Link
+                          href={`/projetos/${project.slug}`}
+                          className="hover:text-gold-deep"
+                        >
+                          {project.title}
+                        </Link>
+                      </h3>
+
+                      <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                        {project.summary}
+                      </p>
+
+                      {project.locality || project.responsible ? (
+                        <p className="mt-3 text-xs text-muted">
+                          {[
+                            project.locality ? `Localidade: ${project.locality}` : null,
+                            project.responsible
+                              ? `Responsável: ${project.responsible}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="mt-5">
+                      <Link
+                        href={`/projetos/${project.slug}`}
+                        className="btn-primary text-sm"
+                      >
+                        {project.cta_label ?? "Conhecer o projeto"}
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </section>
-        ) : null}
+          ) : (
+            <div className="mt-6 rounded-[14px] border border-border-subtle bg-surface p-7 sm:p-9">
+              <p className="text-xs font-semibold tracking-[0.18em] text-gold-deep uppercase">
+                Publicação responsável
+              </p>
+              <h3 className="mt-2 font-editorial text-2xl font-semibold text-ink">
+                Novos projetos serão publicados à medida que forem confirmados
+              </h3>
+              <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-soft">
+                {main?.body ??
+                  "Cada iniciativa sinaliza claramente seu estágio atual — de ideia e planejamento até ações abertas à participação ou concluídas."}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link
+                  href="/contato?assunto=iniciativa"
+                  className="btn-primary text-sm"
+                >
+                  Propor uma iniciativa
+                </Link>
+                <Link href="/parcerias" className="btn-secondary text-sm">
+                  Conhecer caminhos de parceria
+                </Link>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

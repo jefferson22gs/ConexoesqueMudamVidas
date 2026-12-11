@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { EditorialSectionHeader } from "@/components/EditorialSectionHeader";
 import { InquiryForm } from "@/components/InquiryForm";
+import { StatusBadge } from "@/components/platform/StatusBadge";
 import { isPersistenceConfigured } from "@/lib/env";
 import {
   getPublicBooks,
   getPublicProjects,
   getPublicSections,
 } from "@/lib/repositories/content-repository";
+import { canonicalFor } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Palestras",
   description:
-    "Conheça a frente de palestras de Simone Rodrigues e envie um convite para o seu evento ou instituição.",
-  alternates: { canonical: "/palestras" },
+    "Proponha uma palestra com Simone Rodrigues para instituições, empresas, encontros educacionais, empreendedores e comunidades.",
+  alternates: canonicalFor("/palestras"),
 };
 
 export default async function PalestrasPage() {
@@ -24,7 +27,9 @@ export default async function PalestrasPage() {
   ]);
   const main = sections.main;
   const themes = Array.isArray(main?.metadata?.themes)
-    ? (main.metadata.themes as string[]).filter((t) => typeof t === "string" && t.trim())
+    ? (main.metadata.themes as string[]).filter(
+        (t) => typeof t === "string" && t.trim()
+      )
     : [];
 
   return (
@@ -36,7 +41,10 @@ export default async function PalestrasPage() {
               align="left"
               headingLevel="h1"
               eyebrow={main?.eyebrow ?? "Palestras"}
-              title={main?.title ?? "Leve essa conversa ao seu evento ou comunidade"}
+              title={
+                main?.title ??
+                "Leve essa conversa para sua instituição, evento ou comunidade"
+              }
               subtitle={main?.subtitle}
             />
             {main?.body ? (
@@ -45,8 +53,17 @@ export default async function PalestrasPage() {
               </p>
             ) : null}
 
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href="#formulario-palestra" className="btn-primary">
+                Propor palestra
+              </a>
+              <Link href="/encontros" className="btn-secondary">
+                Conhecer os encontros
+              </Link>
+            </div>
+
             {themes.length > 0 ? (
-              <div className="mt-6">
+              <div className="mt-8">
                 <h2 className="font-editorial text-2xl font-semibold text-ink">
                   Temas confirmados
                 </h2>
@@ -64,7 +81,10 @@ export default async function PalestrasPage() {
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border border-ink bg-sand">
                 <Image
                   src={main.image_url}
-                  alt={main.image_alt ?? "Microfone em pedestal sob luz dourada quente"}
+                  alt={
+                    main.image_alt ??
+                    "Microfone em pedestal sob luz dourada quente em auditório acolhedor"
+                  }
                   fill
                   preload
                   fetchPriority="high"
@@ -83,10 +103,18 @@ export default async function PalestrasPage() {
                 key={item.id}
                 className="rounded-[12px] border border-ink bg-surface p-6"
               >
-                <h2 className="font-editorial text-2xl font-semibold text-ink">
-                  {item.title}
+                <StatusBadge status={item.project_state} />
+                <h2 className="mt-2 font-editorial text-2xl font-semibold text-ink">
+                  <Link
+                    href={`/projetos/${item.slug}`}
+                    className="hover:text-gold-deep"
+                  >
+                    {item.title}
+                  </Link>
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{item.summary}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {item.summary}
+                </p>
               </article>
             ))}
           </section>
@@ -98,9 +126,10 @@ export default async function PalestrasPage() {
             books={books}
             sourcePath="/palestras"
             ctaOrigin="pagina_palestras"
-            heading="Convidar para uma palestra"
-            description="Conte brevemente sobre o encontro, a organização, a cidade ou o período estimado. Não é necessário ter toda a logística definida agora."
-            submitLabel="Convidar para uma palestra"
+            heading="Propor palestra"
+            description="Conte brevemente sobre o encontro, o público, a instituição, a cidade ou o período estimado. Não é necessário ter toda a logística definida agora."
+            submitLabel="Propor palestra"
+            disclaimer="O envio registra seu convite ou proposta de palestra para retorno posterior — não confirma data, agenda ou contratação automática."
             showLectureFields
             isPersistenceConfigured={isPersistenceConfigured()}
           />

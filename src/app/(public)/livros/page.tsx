@@ -2,22 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookCoverFrame } from "@/components/BookCoverFrame";
 import { EditorialSectionHeader } from "@/components/EditorialSectionHeader";
-import { buildExternalBookUrl } from "@/lib/security/urls";
+import { StatusBadge } from "@/components/platform/StatusBadge";
 import { getPublicBooks } from "@/lib/repositories/content-repository";
+import { buildExternalBookUrl } from "@/lib/security/urls";
+import { canonicalFor } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Livros",
   description:
-    "Catálogo editorial dos livros com autoria e coautoria de Simone Rodrigues e suas mentorias relacionadas.",
-  alternates: { canonical: "/livros" },
+    "Catálogo editorial dos livros referenciados em Conexão que Muda Vidas, suas mentorias relacionadas e o livro coletivo em planejamento.",
+  alternates: canonicalFor("/livros"),
 };
-
-const EDITORIAL_STATUS_LABELS = {
-  disponivel: "Disponível em canal oficial",
-  apresentacao_editorial: "Apresentação editorial",
-  em_preparacao: "Em preparação",
-  proposto: "Proposta editorial",
-} as const;
 
 export default async function LivrosPage() {
   const books = await getPublicBooks();
@@ -28,16 +23,17 @@ export default async function LivrosPage() {
         <EditorialSectionHeader
           headingLevel="h1"
           eyebrow="Catálogo editorial"
-          title="Livros e suas mentorias"
-          subtitle="Explore cada obra, seus créditos confirmados, os canais externos oficiais quando disponíveis e o caminho para a mentoria relacionada."
+          title="Livros, créditos e mentorias"
+          subtitle="Explore cada obra referenciada, seus créditos confirmados, os canais externos oficiais quando disponíveis, a proposta do novo livro coletivo e o caminho para a mentoria relacionada."
         />
 
         <div className="mt-12 space-y-8">
           {books.map((book, index) => {
-            const externalUrl = buildExternalBookUrl(
-              book.purchase_url,
-              book.required_query_params
-            );
+            const isProposed = book.editorial_status === "proposto";
+            const externalUrl = isProposed
+              ? null
+              : buildExternalBookUrl(book.purchase_url, book.required_query_params);
+
             return (
               <article
                 key={book.id}
@@ -54,10 +50,8 @@ export default async function LivrosPage() {
                 </div>
 
                 <div className="md:col-span-8 lg:col-span-9">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-gold bg-canvas px-3 py-1 text-xs font-semibold text-gold-deep">
-                      {EDITORIAL_STATUS_LABELS[book.editorial_status]}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <StatusBadge status={book.editorial_status} />
                     {book.publisher ? (
                       <span className="text-xs font-medium text-muted">
                         {book.publisher}
@@ -92,25 +86,44 @@ export default async function LivrosPage() {
                   </p>
 
                   <div className="mt-6 flex flex-wrap gap-3">
-                    <Link href={`/livros/${book.slug}`} className="btn-primary text-sm">
-                      Conhecer o livro
-                    </Link>
-                    {externalUrl && book.purchase_label ? (
-                      <a
-                        href={externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-gold text-sm"
-                      >
-                        {book.purchase_label}
-                      </a>
-                    ) : null}
-                    <Link
-                      href={`/livros/${book.slug}#mentoria`}
-                      className="btn-secondary text-sm"
-                    >
-                      Interesse na mentoria
-                    </Link>
+                    {isProposed ? (
+                      <>
+                        <Link href="/coautoria" className="btn-primary text-sm">
+                          Conhecer a proposta de coautoria
+                        </Link>
+                        <Link
+                          href={`/livros/${book.slug}`}
+                          className="btn-secondary text-sm"
+                        >
+                          Ver detalhes da proposta
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          href={`/livros/${book.slug}`}
+                          className="btn-primary text-sm"
+                        >
+                          Conhecer o livro
+                        </Link>
+                        {externalUrl && book.purchase_label ? (
+                          <a
+                            href={externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-gold text-sm"
+                          >
+                            {book.purchase_label}
+                          </a>
+                        ) : null}
+                        <Link
+                          href={`/livros/${book.slug}#mentoria`}
+                          className="btn-secondary text-sm"
+                        >
+                          Interesse na mentoria
+                        </Link>
+                      </>
+                    )}
                   </div>
                 </div>
               </article>

@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import { EditorialSectionHeader } from "@/components/EditorialSectionHeader";
 import { InquiryForm } from "@/components/InquiryForm";
+import { resolveContactCategory } from "@/lib/content/contact-subjects";
 import { isPersistenceConfigured } from "@/lib/env";
 import {
   getPublicBooks,
   getPublicSiteSettings,
 } from "@/lib/repositories/content-repository";
 import { buildWhatsAppUrl } from "@/lib/security/urls";
-import { INQUIRY_CATEGORIES } from "@/lib/validation/schemas";
-import type { InquiryCategory } from "@/lib/types/domain";
+import { canonicalFor } from "@/lib/seo";
+import { INQUIRY_PUBLIC_CATEGORIES } from "@/lib/types/domain";
 
 export const metadata: Metadata = {
-  title: "Contato",
+  title: "Contato e Participação",
   description:
-    "Entre em contato com Conexão que Muda Vidas escolhendo o assunto ideal: participação, livros, mentorias, palestras, encontros, parcerias ou coautoria.",
-  alternates: { canonical: "/contato" },
+    "Entre em contato com Conexão que Muda Vidas escolhendo o assunto ideal: participação no movimento, livros, mentorias, palestras, encontros, parcerias, empreendedorismo, ações sociais ou coautoria.",
+  alternates: canonicalFor("/contato"),
 };
 
 type PageProps = {
@@ -34,12 +35,8 @@ export default async function ContatoPage({ searchParams }: PageProps) {
     getPublicBooks(),
   ]);
 
-  const rawCategory = firstParam(query.interesse);
-  const defaultCategory: InquiryCategory = (
-    INQUIRY_CATEGORIES as readonly string[]
-  ).includes(rawCategory ?? "")
-    ? (rawCategory as InquiryCategory)
-    : "geral";
+  const rawSubject = firstParam(query.assunto) ?? firstParam(query.interesse);
+  const defaultCategory = resolveContactCategory(rawSubject);
 
   const defaultBookSlug = firstParam(query.livro);
   const ctaOrigin = firstParam(query.cta) ?? "pagina_contato";
@@ -62,9 +59,9 @@ export default async function ContatoPage({ searchParams }: PageProps) {
           <EditorialSectionHeader
             align="left"
             headingLevel="h1"
-            eyebrow="Contato"
-            title="Vamos conversar sobre o projeto ideal para você"
-            subtitle="Escolha o assunto no formulário ao lado para direcionar sua mensagem sobre livros, mentorias, palestras, encontros, parcerias, consultas ou coautoria."
+            eyebrow="Contato e participação"
+            title="Escolha como deseja se conectar ao movimento"
+            subtitle="Selecione o assunto no formulário ao lado para direcionar sua mensagem sobre participação, livros, mentorias, encontros, palestras, coautoria, empreendedorismo, voluntariado ou parcerias."
           />
 
           <div className="mt-8 space-y-4 rounded-[12px] border border-border-subtle bg-surface p-6">
@@ -108,7 +105,7 @@ export default async function ContatoPage({ searchParams }: PageProps) {
               <p className="text-sm leading-relaxed text-muted">
                 O formulário ao lado é o canal principal para registrar sua mensagem com
                 contexto. Canais adicionais como WhatsApp e e-mail direto serão exibidos
-                aqui assim que confirmados no painel da marca.
+                aqui assim que confirmados no painel da iniciativa.
               </p>
             ) : null}
           </div>
@@ -118,13 +115,15 @@ export default async function ContatoPage({ searchParams }: PageProps) {
           <InquiryForm
             defaultCategory={defaultCategory}
             allowCategoryChange
+            categoryOptions={INQUIRY_PUBLIC_CATEGORIES}
             books={books}
             defaultBookSlug={defaultBookSlug}
             sourcePath="/contato"
             ctaOrigin={ctaOrigin}
             heading="Envie sua mensagem"
-            description="Preencha seus dados de retorno e conte em poucas palavras como podemos ajudar."
+            description="Preencha seus dados de retorno e conte em poucas palavras como podemos dialogar."
             submitLabel="Enviar mensagem"
+            disclaimer="O envio registra sua solicitação para atendimento posterior — não configura contratação, matrícula, reserva de vaga ou doação."
             isPersistenceConfigured={isPersistenceConfigured()}
             utm={utm}
           />

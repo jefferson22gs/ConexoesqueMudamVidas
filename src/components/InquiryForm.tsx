@@ -4,18 +4,23 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   INQUIRY_CATEGORY_LABELS,
+  INQUIRY_PUBLIC_CATEGORIES,
+  PARTNERSHIP_TYPE_LABELS,
   type BookRecord,
   type InquiryCategory,
+  type PartnershipType,
 } from "@/lib/types/domain";
 
 interface InquiryFormProps {
   defaultCategory: InquiryCategory;
   allowCategoryChange?: boolean;
+  categoryOptions?: InquiryCategory[];
   books: Pick<BookRecord, "id" | "slug" | "title">[];
   defaultBookSlug?: string | null;
   mentorshipId?: string | null;
   projectId?: string | null;
   eventId?: string | null;
+  socialActionId?: string | null;
   sourcePath: string;
   ctaOrigin: string;
   submitLabel: string;
@@ -25,6 +30,7 @@ interface InquiryFormProps {
   isPersistenceConfigured: boolean;
   showLectureFields?: boolean;
   showOrganizationField?: boolean;
+  showPartnershipType?: boolean;
   utm?: {
     utmSource?: string | null;
     utmMedium?: string | null;
@@ -54,11 +60,13 @@ function createToken(): string {
 export function InquiryForm({
   defaultCategory,
   allowCategoryChange = false,
+  categoryOptions = INQUIRY_PUBLIC_CATEGORIES,
   books,
   defaultBookSlug = null,
   mentorshipId = null,
   projectId = null,
   eventId = null,
+  socialActionId = null,
   sourcePath,
   ctaOrigin,
   submitLabel,
@@ -68,6 +76,7 @@ export function InquiryForm({
   isPersistenceConfigured,
   showLectureFields = false,
   showOrganizationField = false,
+  showPartnershipType = false,
   utm,
 }: InquiryFormProps) {
   const formId = useId();
@@ -80,6 +89,7 @@ export function InquiryForm({
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [organization, setOrganization] = useState("");
+  const [partnershipType, setPartnershipType] = useState<PartnershipType | "">("");
   const [city, setCity] = useState("");
   const [preferredDateText, setPreferredDateText] = useState("");
   const [message, setMessage] = useState("");
@@ -126,7 +136,9 @@ export function InquiryForm({
     showLectureFields ||
     showOrganizationField ||
     category === "palestra" ||
-    category === "parceria";
+    category === "parceria" ||
+    category === "empreendedorismo";
+  const showPartnershipSelect = showPartnershipType || category === "parceria";
   const showEventDateHint = showLectureFields || category === "palestra";
 
   const selectedBook = useMemo(
@@ -260,6 +272,7 @@ export function InquiryForm({
           whatsapp: whatsapp.trim() || undefined,
           message: message.trim() || undefined,
           organization: organization.trim() || undefined,
+          partnershipType: partnershipType || undefined,
           city: city.trim() || undefined,
           preferredDateText: preferredDateText.trim() || undefined,
           bookId: selectedBook?.id ?? undefined,
@@ -267,6 +280,7 @@ export function InquiryForm({
           mentorshipId: mentorshipId ?? undefined,
           projectId: projectId ?? undefined,
           eventId: eventId ?? undefined,
+          socialActionId: socialActionId ?? undefined,
           sourcePath,
           ctaOrigin,
           utmSource: utm?.utmSource ?? undefined,
@@ -306,6 +320,7 @@ export function InquiryForm({
       setEmail("");
       setWhatsapp("");
       setOrganization("");
+      setPartnershipType("");
       setCity("");
       setPreferredDateText("");
       setMessage("");
@@ -413,13 +428,11 @@ export function InquiryForm({
               aria-invalid="false"
               className="editorial-input"
             >
-              {(Object.keys(INQUIRY_CATEGORY_LABELS) as InquiryCategory[]).map(
-                (key) => (
-                  <option key={key} value={key}>
-                    {INQUIRY_CATEGORY_LABELS[key]}
-                  </option>
-                )
-              )}
+              {categoryOptions.map((key) => (
+                <option key={key} value={key}>
+                  {INQUIRY_CATEGORY_LABELS[key]}
+                </option>
+              ))}
             </select>
           </div>
         ) : (
@@ -595,6 +608,36 @@ export function InquiryForm({
             ) : null}
           </div>
         </fieldset>
+
+        {showPartnershipSelect ? (
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={`${formId}-partnership-type`}
+              className="text-sm font-semibold text-ink"
+            >
+              Tipo de parceria ou área de colaboração (opcional)
+            </label>
+            <select
+              id={`${formId}-partnership-type`}
+              name="partnershipType"
+              value={partnershipType}
+              onChange={(e) =>
+                setPartnershipType(e.target.value as PartnershipType | "")
+              }
+              aria-invalid="false"
+              className="editorial-input"
+            >
+              <option value="">Selecione uma área (opcional)</option>
+              {(Object.keys(PARTNERSHIP_TYPE_LABELS) as PartnershipType[]).map(
+                (key) => (
+                  <option key={key} value={key}>
+                    {PARTNERSHIP_TYPE_LABELS[key]}
+                  </option>
+                )
+              )}
+            </select>
+          </div>
+        ) : null}
 
         {showOrgFields ? (
           <div className="space-y-4">
