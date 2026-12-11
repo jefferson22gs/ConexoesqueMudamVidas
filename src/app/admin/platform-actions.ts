@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  CONTENT_SECTION_OPTIONAL_FIELDS,
+  omitUnsubmittedFields,
+} from "@/lib/admin/form-fields";
 import { recordAudit } from "@/lib/auth/audit";
 import { requireRoleOrRedirect } from "@/lib/auth/require-admin";
 import { assertTrustedActionOrigin } from "@/lib/security/csrf";
@@ -484,9 +488,15 @@ export async function saveCoautoriaConfigAction(formData: FormData) {
     flow: splitNonEmptyLines(formData.get("flow_lines")),
   };
 
+  const safeUpdatePayload = omitUnsubmittedFields(
+    { ...fields, metadata },
+    formData,
+    CONTENT_SECTION_OPTIONAL_FIELDS
+  );
+
   const { error } = await supabase
     .from("content_sections")
-    .update({ ...fields, metadata })
+    .update(safeUpdatePayload)
     .eq("id", id);
 
   if (error) {

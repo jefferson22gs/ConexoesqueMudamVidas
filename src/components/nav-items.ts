@@ -106,7 +106,7 @@ export function buildNavGroups(
     },
     { label: "Empreendedorismo", href: "/empreendedorismo" },
     { label: "Impacto", href: "/acoes-sociais" },
-    { label: "Parcerias", href: "/parcerias" },
+    { label: "Seja parceiro", href: "/parcerias" },
   ];
 }
 
@@ -140,7 +140,7 @@ export const FOOTER_NAV_COLUMNS = [
       { label: "Palestras", href: "/palestras" },
       { label: "Empreendedorismo", href: "/empreendedorismo" },
       { label: "Ações sociais", href: "/acoes-sociais" },
-      { label: "Parcerias", href: "/parcerias" },
+      { label: "Seja parceiro", href: "/parcerias" },
       { label: "Contato", href: "/contato" },
     ],
   },

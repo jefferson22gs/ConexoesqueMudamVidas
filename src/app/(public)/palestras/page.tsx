@@ -78,18 +78,18 @@ export default async function PalestrasPage() {
 
           {main?.image_url ? (
             <div className="lg:col-span-5">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border border-ink bg-sand">
+              <div className="mx-auto relative aspect-[4/5] w-full max-w-[440px] overflow-hidden rounded-[14px] border border-ink bg-sand lg:mr-0 lg:ml-auto">
                 <Image
                   src={main.image_url}
                   alt={
                     main.image_alt ??
-                    "Microfone em pedestal sob luz dourada quente em auditório acolhedor"
+                    "Simone Rodrigues ao microfone durante uma palestra"
                   }
                   fill
                   preload
                   fetchPriority="high"
-                  sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="object-cover"
+                  sizes="(max-width: 1024px) 90vw, 440px"
+                  className="object-cover object-[50%_18%]"
                 />
               </div>
             </div>

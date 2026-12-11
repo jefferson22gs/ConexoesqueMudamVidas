@@ -9,7 +9,7 @@ A plataforma está 100% utilizável e honesta no estado atual: nenhum dado comer
 - [ ] **Escolha da modalidade jurídica:** definir entre movimento independente, instituto, empresa ou modelo híbrido. Até a formalização, a plataforma descreve corretamente a atuação como *movimento* e *iniciativa*, sem CNPJ, registro de instituto/ONG ou certificação.
 
 ## 2. Autorização de Imagens e Biografia
-- [ ] **Autorização formal do uso das fotografias atuais:** confirmar autorização de uso do retrato (`simone-rodrigues-retrato.webp`) e **autorização de imagem tanto de Simone Rodrigues quanto das participantes visíveis na foto do encontro** (`simone-rodrigues-encontro-publico.webp`) antes da divulgação em larga escala.
+- [ ] **Autorização formal do uso das fotografias atuais:** confirmar autorização de uso do retrato (`simone-rodrigues-retrato.webp`), da foto palestrando (`simone-rodrigues-palestrando.webp` — cujo arquivo original mostrava o slide antigo com o nome antigo no plural, tendo sido aplicado apenas um recorte lateral limpo sem qualquer edição do rosto) e **autorização de imagem tanto de Simone Rodrigues quanto das participantes visíveis na foto do encontro** (`simone-rodrigues-encontro-publico.webp`) antes da divulgação em larga escala.
 - [ ] **Biografia aprovada de Simone Rodrigues:** validar ou complementar o texto exibido em `/sobre#idealizadora`, incluindo eventuais credenciais profissionais apenas quando formalmente confirmadas.
 
 ## 3. Canais de Contato e Redes Sociais

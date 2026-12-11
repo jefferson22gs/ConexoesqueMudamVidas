@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
         destination: "/pilares/direito-e-cidadania",
         permanent: true,
       },
+      {
+        source: "/seja-parceiro",
+        destination: "/parcerias",
+        permanent: true,
+      },
     ];
   },
   async headers() {

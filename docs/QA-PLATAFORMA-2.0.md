@@ -72,3 +72,23 @@ Os itens abaixo exigem projeto Supabase ativo, conta Resend configurada e/ou dom
 3. **Persistência ponta a ponta de formulários em produção** (`POST /api/inquiries` retornando HTTP `201`) e **entrega real de e-mail via Resend** (incluindo verificação SPF/DKIM do domínio remetente).
 4. **Validação de domínio definitivo com HTTPS, DNS (Cloudflare/Registro.br) e `<link rel="canonical">`** após definir `NEXT_PUBLIC_SITE_URL` na Vercel.
 5. **Instalação física do PWA em aparelhos reais** (Android Chrome, iOS Safari "Adicionar à Tela de Início", iPadOS e Windows/macOS desktop) sobre HTTPS de produção.
+
+---
+
+## 3. Auditoria 2026-12 (Branch `auditoria-premium`)
+
+### 3.1 Diagnóstico Somente Leitura em Produção (`https://conexoesque-mudam-vidas.vercel.app`)
+Executado via proxy corporativo (`SMOKE_PROXY=http://127.0.0.1:1081`) sem mutações de banco nem captura de screenshots:
+- `SMOKE_READONLY=1 SMOKE_PWA=1 npm run smoke`: **aprovado (exit 0, 48s)** em todas as 26 rotas e 9 viewports (`320px`–`1920px`), com **0 erros P0**, **0 `pageerror`**, **0 `console.error`**, **0 `requestfailed`** e **0 respostas same-origin `>= 400`**.
+- Endpoints técnicos em produção: `/robots.txt` bloqueando `/admin`, `/opengraph-image` HTTP `200` (`image/png`, `62 KB`), `/manifest.webmanifest` exibindo os 4 shortcuts v3 (`Pilares`, `Livros`, `Encontros`, `Faça parte`), `/eventos` e `/consultas` retornando `308`, rascunho privado retornando `404` e `/contato` exibindo o aviso honesto *"Prévia local em preparação"* (confirmando ausência de Supabase em produção).
+- PWA em produção: SW ativo/controlador, **0 erros de instalabilidade CDP**, cache offline de `/livros`, fallback `/offline` em `/coautoria` e **0 entradas `/admin`** em cache.
+- Segurança e dependências: `npm audit --omit=dev` retornou **0 vulnerabilidades**; varredura de segredos no repositório retornou **0 segredos expostos**.
+
+### 3.2 Validação Local Após Correções (Branch `auditoria-premium`)
+- `npx next typegen`, `npm run typecheck` e `npm run lint`: **0 erros e 0 warnings**.
+- `npm test`: **25/25 testes passando** (inclui 2 novos testes em `tests/admin-form-fields.test.ts` cobrindo `omitUnsubmittedFields()` para preservação de campos não submetidos e limpeza intencional de campos enviados vazios).
+- `npm run build`: concluído com sucesso; varredura de segredos em `.next/static` confirmou **0 segredos reais** (apenas a checagem de prefixo `a.startsWith("sb_secret_")` interna do SDK `@supabase/supabase-js`).
+- Varredura do nome antigo no plural em `src`, `scripts`, `tests`, `docs`, `README.md` e `public/sw.js`: **0 ocorrências**.
+- `SMOKE_PWA=1 npm run smoke` local contra `next start`: **aprovado (exit 0, 37s)**, validando todas as 26 rotas, 9 viewports (incluindo o header com *"Seja parceiro"* em `1024px` e `1280px` sem overflow), redirects `308` (`/eventos`, `/consultas` e `/seja-parceiro`), pré-seleção `/parcerias?tipo=patrocinio`, presença da foto real `simone-rodrigues-palestrando` em `/palestras`, 0 erros de console/rede e PWA completo.
+- Revisão visual das capturas `docs/screenshots/palestras-mobile-390.png`, `docs/screenshots/sobre-desktop-1440.png`, `docs/screenshots/home-mobile-390.png` e `docs/screenshots/home-desktop-1280.png`: rosto natural e sem letras do slide na foto palestrando, galeria institucional alinhada em `/sobre`, e layout responsivo sem defeitos.
+

@@ -31,6 +31,7 @@ interface InquiryFormProps {
   showLectureFields?: boolean;
   showOrganizationField?: boolean;
   showPartnershipType?: boolean;
+  defaultPartnershipType?: PartnershipType | null;
   utm?: {
     utmSource?: string | null;
     utmMedium?: string | null;
@@ -77,6 +78,7 @@ export function InquiryForm({
   showLectureFields = false,
   showOrganizationField = false,
   showPartnershipType = false,
+  defaultPartnershipType = null,
   utm,
 }: InquiryFormProps) {
   const formId = useId();
@@ -89,7 +91,9 @@ export function InquiryForm({
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [organization, setOrganization] = useState("");
-  const [partnershipType, setPartnershipType] = useState<PartnershipType | "">("");
+  const [partnershipType, setPartnershipType] = useState<PartnershipType | "">(
+    defaultPartnershipType ?? ""
+  );
   const [city, setCity] = useState("");
   const [preferredDateText, setPreferredDateText] = useState("");
   const [message, setMessage] = useState("");

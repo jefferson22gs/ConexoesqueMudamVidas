@@ -19,7 +19,8 @@ Exibe os **indicadores apuráveis** com base exclusivamente em registros reais d
 Configura nome da marca, assinatura (`Idealização Simone Rodrigues`), slogan oficial, e-mail público, WhatsApp em formato internacional sem espaços (ex.: `5511999999999` — deixar vazio oculta o botão), redes sociais e SEO padrão.
 
 ### 3. Textos e seções (`/admin/conteudos`)
-Edita títulos, subtítulos, parágrafos e visibilidade das seções da Home, Sobre (Missão, Visão, Valores e Idealizadora), Literatura, Mentorias, Encontros, Empreendedorismo, Ações sociais e Parcerias.
+Edita títulos, subtítulos, parágrafos, **botão principal e botão secundário** (CTA primário e secundário), imagens e visibilidade das seções de Início, Sobre (Missão, Visão, Valores, biografia e foto da idealizadora), Pilares, Literatura, Mentorias, Palestras, Encontros, Empreendedorismo, Ações sociais, Coautoria e Seja parceiro. Os blocos são exibidos com nomes legíveis e preservam automaticamente campos não presentes em formulários reduzidos (como `/admin/palestras` e `/admin/coautoria`).
+- **Para trocar uma foto:** envie a nova imagem em **Mídias** (`/admin/midia`), copie a URL pública gerada e cole no campo **Imagem** do bloco desejado (sempre preenchendo um texto alternativo descritivo).
 
 ### 4. Pilares (`/admin/pilares`) e Frentes (`/admin/frentes`)
 Gerencia os seis pilares institucionais (incluindo ícones discretos e avisos de escopo como educação cidadã sem consultoria jurídica) e as cinco frentes do movimento com status transparente (`ideia`, `planejamento`, `aberto`, `em_andamento`, `concluido`, `arquivado`).
@@ -47,7 +48,7 @@ Indicações de pequenos negócios, feiras e colaborações entram primeiro pelo
 Cadastre objetivo, público, local, estágio e formas reais de participação. Preencha **Parceiros confirmados** e **Resultados documentados** apenas com informações verificadas.
 
 ### 10. Parceiros (`/admin/parceiros`) — *somente owner/admin*
-Use o atalho **Ver funil de leads de parceria** para conduzir conversas com interessados em `/admin/contatos?category=parceria` (`Novo` → `Em conversa` → `Proposta enviada` → `Confirmado` → `Encerrado`). Cadastre uma instituição em `/admin/parceiros` somente após acordo formal, marcando **Parceria formalmente confirmada** e **Publicado**.
+Na área pública **Seja parceiro** (`/parcerias`, com atalho `/seja-parceiro`), visitantes escolhem entre três caminhos distintos: **Parceria institucional**, **Patrocínio ou apoio** (pré-seleciona `patrocinio` via `/parcerias?tipo=patrocinio`) e **Colaboração voluntária** (direcionada para `/contato?assunto=voluntariado`). Use o atalho **Ver funil de leads de parceria** para conduzir conversas em `/admin/contatos?category=parceria` (`Novo` → `Em conversa` → `Proposta enviada` → `Confirmado` → `Encerrado`). Cadastre uma instituição em `/admin/parceiros` somente após acordo formal, marcando **Parceria formalmente confirmada** e **Publicado**.
 
 ### 11. Interessados e contatos (`/admin/contatos`) — *somente owner/admin*
 Filtre por busca textual (nome, e-mail ou organização), situação, categoria, livro, mentoria ou projeto. Registre anotações internas privadas e use **Exportar CSV protegido** (com neutralização contra injeção de fórmulas em planilhas).

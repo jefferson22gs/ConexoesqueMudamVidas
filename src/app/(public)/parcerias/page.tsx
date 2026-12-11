@@ -17,13 +17,24 @@ import {
   PARTNERSHIP_TYPE_LABELS,
   type PartnershipType,
 } from "@/lib/types/domain";
+import { PARTNERSHIP_TYPES } from "@/lib/validation/schemas";
 
 export const metadata: Metadata = {
-  title: "Parcerias e Apoio Institucional",
+  title: "Seja parceiro",
   description:
-    "Conheça as possibilidades de parceria institucional, apoio e patrocínio junto ao movimento Conexão que Muda Vidas.",
+    "Conheça as formas de colaborar com o movimento Conexão que Muda Vidas: parceria institucional, patrocínio ou apoio e colaboração voluntária.",
   alternates: canonicalFor("/parcerias"),
 };
+
+type PageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function firstParam(val: string | string[] | undefined): string | null {
+  if (typeof val === "string") return val;
+  if (Array.isArray(val) && val.length > 0) return val[0] ?? null;
+  return null;
+}
 
 const PARTNERSHIP_AUDIENCES = [
   "Mulheres em busca de desenvolvimento e protagonismo",
@@ -32,15 +43,52 @@ const PARTNERSHIP_AUDIENCES = [
   "Comunidades interessadas em educação cidadã e acolhimento",
 ];
 
-export default async function ParceriasPage() {
-  const [sections, books, partnershipProjects, pillars, confirmedPartners] =
+const COLLABORATION_PATHS = [
+  {
+    eyebrow: "Alianças",
+    title: "Parceria institucional",
+    description:
+      "Para instituições de ensino, organizações sociais, profissionais e empresas que queiram cocriar encontros, conteúdos educativos ou ações comunitárias.",
+    note: null,
+    href: "/parcerias#formulario-parceria",
+    cta: "Propor parceria",
+  },
+  {
+    eyebrow: "Apoio e sustentabilidade",
+    title: "Patrocínio ou apoio",
+    description:
+      "Para empresas interessadas em apoiar encontros, publicações ou ações de impacto ligadas aos seis pilares do movimento.",
+    note: "Contrapartidas e valores são alinhados individualmente; nada é contratado pelo site.",
+    href: "/parcerias?tipo=patrocinio#formulario-parceria",
+    cta: "Conversar sobre patrocínio",
+  },
+  {
+    eyebrow: "Participação cidadã",
+    title: "Colaboração voluntária",
+    description:
+      "Para profissionais e voluntários que queiram contribuir com tempo, escuta e conhecimento em encontros e ações sociais.",
+    note: null,
+    href: "/contato?assunto=voluntariado",
+    cta: "Quero colaborar como voluntário(a)",
+  },
+] as const;
+
+export default async function ParceriasPage({ searchParams }: PageProps) {
+  const [query, sections, books, partnershipProjects, pillars, confirmedPartners] =
     await Promise.all([
+      searchParams,
       getPublicSections("parcerias"),
       getPublicBooks(),
       getPublicProjects("parceria"),
       getPublicPillars(),
       getPublicPartners(),
     ]);
+
+  const rawTipo = firstParam(query.tipo);
+  const selectedType: PartnershipType | null =
+    rawTipo && (PARTNERSHIP_TYPES as readonly string[]).includes(rawTipo)
+      ? (rawTipo as PartnershipType)
+      : null;
 
   const main = sections.main;
   const partnershipPossibilities = (
@@ -55,7 +103,7 @@ export default async function ParceriasPage() {
             <EditorialSectionHeader
               align="left"
               headingLevel="h1"
-              eyebrow={main?.eyebrow ?? "Parcerias e apoio institucional"}
+              eyebrow={main?.eyebrow ?? "Seja parceiro"}
               title={
                 main?.title ?? "Construa conexões e impacto ao lado do movimento"
               }
@@ -112,6 +160,58 @@ export default async function ParceriasPage() {
             </div>
           </aside>
         </div>
+
+        {/* Três caminhos claros de colaboração */}
+        <section
+          aria-labelledby="como-colaborar-heading"
+          className="mt-14"
+        >
+          <EditorialSectionHeader
+            align="left"
+            eyebrow="Formas de colaboração"
+            title="Como você quer colaborar?"
+            subtitle="Escolha o caminho que melhor corresponde à sua organização ou disponibilidade para direcionar sua conversa."
+          />
+          <h2 id="como-colaborar-heading" className="sr-only">
+            Como você quer colaborar?
+          </h2>
+
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+            {COLLABORATION_PATHS.map((path) => (
+              <article
+                key={path.title}
+                className="flex flex-col justify-between rounded-[14px] border border-ink bg-surface p-6 sm:p-7"
+              >
+                <div>
+                  <p className="text-xs font-semibold tracking-[0.16em] text-gold-deep uppercase">
+                    {path.eyebrow}
+                  </p>
+                  <div className="mt-2 h-[2px] w-10 bg-gold" aria-hidden="true" />
+                  <h3 className="mt-4 font-editorial text-3xl leading-tight font-semibold text-ink">
+                    {path.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                    {path.description}
+                  </p>
+                  {path.note ? (
+                    <p className="mt-3 rounded-[10px] border border-gold/60 bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-ink-soft">
+                      {path.note}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="mt-6">
+                  <Link
+                    href={path.href}
+                    className="btn-primary w-full text-center text-sm"
+                  >
+                    {path.cta}
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
 
         {/* Possibilidades de colaboração (não são parcerias confirmadas) */}
         <section
@@ -233,16 +333,26 @@ export default async function ParceriasPage() {
 
         <div id="formulario-parceria" className="mt-14 max-w-2xl">
           <InquiryForm
+            key={selectedType ?? "padrao"}
             defaultCategory="parceria"
             books={books}
             sourcePath="/parcerias"
-            ctaOrigin="pagina_parcerias"
-            heading="Apresentar proposta de parceria"
+            ctaOrigin={
+              selectedType
+                ? `pagina_parcerias_${selectedType}`
+                : "pagina_parcerias"
+            }
+            heading={
+              selectedType === "patrocinio"
+                ? "Conversar sobre patrocínio ou apoio"
+                : "Apresentar proposta de parceria"
+            }
             description="Informe sua organização, a categoria de colaboração desejada e como prefere receber retorno."
             submitLabel="Quero ser parceiro"
             disclaimer="O envio registra uma proposta inicial para conversa — não gera contrato, vínculo jurídico, valores ou compromisso automático."
             showOrganizationField
             showPartnershipType
+            defaultPartnershipType={selectedType}
             isPersistenceConfigured={isPersistenceConfigured()}
           />
         </div>

@@ -245,6 +245,57 @@ export default async function SobrePage() {
           </div>
         </div>
       </section>
+
+      {/* Galeria institucional com fotografias reais */}
+      <section
+        aria-labelledby="galeria-heading"
+        className="border-t border-border-subtle bg-surface py-14 sm:py-20"
+      >
+        <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
+          <EditorialSectionHeader
+            align="left"
+            eyebrow="Momentos reais"
+            title="Simone Rodrigues em ação"
+            subtitle="Registros institucionais de palestras e encontros presenciais do movimento."
+          />
+
+          <h2 id="galeria-heading" className="sr-only">
+            Galeria institucional — Simone Rodrigues em ação
+          </h2>
+
+          <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <figure className="overflow-hidden rounded-[14px] border border-ink bg-canvas lg:col-span-5">
+              <div className="relative aspect-[4/5] w-full overflow-hidden bg-sand">
+                <Image
+                  src="/images/simone-rodrigues-palestrando.webp"
+                  alt="Simone Rodrigues ao microfone durante uma palestra"
+                  fill
+                  sizes="(max-width: 1024px) 92vw, 42vw"
+                  className="object-cover object-[50%_18%]"
+                />
+              </div>
+              <figcaption className="border-t border-border-subtle px-5 py-3.5 text-sm font-medium text-ink-soft">
+                Simone Rodrigues em palestra.
+              </figcaption>
+            </figure>
+
+            <figure className="overflow-hidden rounded-[14px] border border-ink bg-canvas lg:col-span-7">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-sand">
+                <Image
+                  src="/images/simone-rodrigues-encontro-publico.webp"
+                  alt="Simone Rodrigues conduzindo um encontro presencial com o público"
+                  fill
+                  sizes="(max-width: 1024px) 92vw, 58vw"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption className="border-t border-border-subtle px-5 py-3.5 text-sm font-medium text-ink-soft">
+                Simone Rodrigues conduzindo um encontro presencial.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

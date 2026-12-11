@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  CONTENT_SECTION_OPTIONAL_FIELDS,
+  omitUnsubmittedFields,
+} from "@/lib/admin/form-fields";
 import { recordAudit } from "@/lib/auth/audit";
 import { requireRoleOrRedirect } from "@/lib/auth/require-admin";
 import { assertTrustedActionOrigin } from "@/lib/security/csrf";
@@ -139,9 +143,15 @@ export async function saveContentSectionAction(formData: FormData) {
     updatePayload.metadata = { themes };
   }
 
+  const safeUpdatePayload = omitUnsubmittedFields(
+    updatePayload,
+    formData,
+    CONTENT_SECTION_OPTIONAL_FIELDS
+  );
+
   const { error } = await supabase
     .from("content_sections")
-    .update(updatePayload)
+    .update(safeUpdatePayload)
     .eq("id", id);
 
   if (error) {
